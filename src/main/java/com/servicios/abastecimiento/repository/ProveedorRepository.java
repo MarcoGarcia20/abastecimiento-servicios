@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface ProveedorRepository extends MongoRepository<Proveedor, Integer> {
     Optional<Proveedor> findByRuc(String ruc);
+    Optional<Proveedor> findTopByOrderByIdProveedorDesc();
 }

@@ -3,13 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Servicio de Abastecimiento - Rubro Lácteos</title>
+    <title>Gestión de Abastecimiento - Rubro Lácteos (MongoDB)</title>
     <style>
         :root {
             color-scheme: light;
             font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
             color: #1e293b;
             background: #f1f5f9;
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
         }
 
         * { box-sizing: border-box; }
@@ -20,99 +27,181 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 30px 16px;
+            padding: 24px 16px;
         }
 
         main {
-            width: min(100%, 780px);
-            padding: 36px;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            background: #ffffff;
+            width: min(100%, 1060px);
+            padding: 32px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--card-bg);
             box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+        }
+
+        .header {
+            margin-bottom: 24px;
         }
 
         .eyebrow {
             margin: 0 0 6px;
-            color: #0284c7;
+            color: var(--primary);
             font-size: .82rem;
             font-weight: 700;
             letter-spacing: .12em;
             text-transform: uppercase;
         }
 
-        h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 5vw, 2.2rem); color: #0f172a; }
-        .intro { margin: 0 0 24px; color: #64748b; line-height: 1.5; font-size: 0.95rem; }
+        h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 4vw, 2.2rem); color: #0f172a; }
+        .intro { margin: 0; color: #64748b; line-height: 1.5; font-size: 0.95rem; }
 
-        .search-container {
+        /* Nav Tabs */
+        .tabs {
             display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
+            gap: 8px;
+            border-bottom: 2px solid var(--border);
+            margin: 24px 0 20px;
+            overflow-x: auto;
         }
 
-        input {
-            flex: 1;
-            padding: 12px 16px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            font: inherit;
-            font-size: 0.95rem;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: #0284c7;
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
-        }
-
-        button {
-            padding: 12px 20px;
-            border: 0;
-            border-radius: 10px;
-            background: #0284c7;
-            color: white;
+        .tab-btn {
+            padding: 10px 18px;
+            border: none;
+            background: none;
+            color: #64748b;
             font: inherit;
             font-weight: 600;
+            font-size: 0.95rem;
             cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        button:hover { background: #0369a1; }
-        button:disabled { cursor: wait; opacity: .65; }
-
-        .btn-secondary {
-            background: #e2e8f0;
-            color: #334155;
-        }
-        .btn-secondary:hover {
-            background: #cbd5e1;
-        }
-
-        .actions-row {
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
             display: flex;
-            gap: 10px;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
             flex-wrap: wrap;
             margin-bottom: 18px;
         }
 
-        #status {
-            min-height: 24px;
-            margin: 12px 0;
-            color: #475569;
-            font-size: 0.9rem;
+        .search-box {
+            display: flex;
+            gap: 8px;
+            flex: 1;
+            max-width: 480px;
+        }
+
+        input, select {
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font: inherit;
+            font-size: 0.95rem;
+            background: #ffffff;
+            width: 100%;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+
+        button {
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--primary);
+            color: white;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        button:hover { background: var(--primary-hover); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #059669; }
+
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: var(--danger-hover); }
+
+        .btn-secondary { background: #e2e8f0; color: #334155; }
+        .btn-secondary:hover { background: #cbd5e1; }
+
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            border-radius: 8px;
+        }
+
+        /* Notificación Toast */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.92rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+            z-index: 1000;
+            max-width: 420px;
+        }
+        #toast.show { opacity: 1; transform: translateY(0); }
+        #toast.success { background: #059669; }
+        #toast.error { background: #dc2626; }
+        #toast.info { background: #0284c7; }
+
+        /* Status & Count */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0 16px;
+            color: #64748b;
+            font-size: 0.88rem;
             font-weight: 500;
         }
 
-        #results {
+        /* Grid de Artículos */
+        .articulos-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
             gap: 16px;
-            margin-top: 14px;
         }
 
-        .result-card {
+        .card {
             padding: 20px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border);
             border-radius: 14px;
             background: #f8fafc;
             display: flex;
@@ -121,9 +210,9 @@
             transition: transform 0.15s, box-shadow 0.15s;
         }
 
-        .result-card:hover {
+        .card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
         }
 
         .badge {
@@ -138,8 +227,8 @@
             text-transform: uppercase;
         }
 
-        .result-card h2 {
-            margin: 0 0 12px;
+        .card h2 {
+            margin: 0 0 10px;
             font-size: 1.15rem;
             color: #0f172a;
         }
@@ -158,7 +247,7 @@
             padding-top: 8px;
             color: #64748b;
             font-size: 0.88rem;
-            border-top: 1px solid #e2e8f0;
+            border-top: 1px solid var(--border);
         }
 
         .detail-row strong {
@@ -166,127 +255,836 @@
             text-align: right;
         }
 
-        @media (max-width: 580px) {
-            main { padding: 24px 18px; }
-            .search-container { flex-direction: column; }
-            #results { grid-template-columns: 1fr; }
+        .card-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+        }
+
+        /* Tablas */
+        .table-responsive {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.92rem;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 700;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            color: #1e293b;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f8fafc; }
+
+        .table-actions {
+            display: flex;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 999;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 18px;
+            width: min(100%, 520px);
+            padding: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: scale(0.95);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 { margin: 0; font-size: 1.3rem; color: #0f172a; }
+
+        .btn-close {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 4px;
+            line-height: 1;
+        }
+        .btn-close:hover { color: #334155; }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: #334155;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .empty-state {
+            padding: 48px 16px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        @media (max-width: 640px) {
+            main { padding: 20px 16px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .search-box { max-width: 100%; }
         }
     </style>
 </head>
 <body>
+
 <main>
-    <section>
+    <header class="header">
         <p class="eyebrow">Sistemas Orientados a Servicios (SOA)</p>
-        <h1>Catálogo de Abastecimiento</h1>
-        <p class="intro">Consulta de artículos del rubro <strong>Lácteos y Derivados</strong>. Base de datos <code>abastecimiento</code> en PostgreSQL.</p>
+        <h1>Gestión de Abastecimiento</h1>
+        <p class="intro">Módulo CRUD completo para el rubro de <strong>Lácteos y Derivados</strong>. Conectado a base de datos <strong>MongoDB</strong> (puerto 27017).</p>
+    </header>
 
-        <form id="search-form">
-            <div class="search-container">
-                <input id="termino" name="termino" type="search" placeholder="Ej. Leche, Queso, Yogurt, Mantequilla..." autocomplete="off">
-                <button id="search-button" type="submit">Buscar</button>
+    <!-- Pestañas de Entidades -->
+    <nav class="tabs">
+        <button class="tab-btn active" data-tab="articulos">🥛 Artículos</button>
+        <button class="tab-btn" data-tab="tipos">🏷️ Tipos de Artículo</button>
+        <button class="tab-btn" data-tab="unidades">📏 Unidades de Medida</button>
+        <button class="tab-btn" data-tab="proveedores">🏢 Proveedores</button>
+    </nav>
+
+    <!-- SECCIÓN: ARTÍCULOS -->
+    <section id="view-articulos" class="tab-view">
+        <div class="toolbar">
+            <div class="search-box">
+                <input id="search-articulos" type="search" placeholder="Buscar por nombre (ej. Leche, Queso)...">
+                <button id="btn-search-articulos" type="button">Buscar</button>
+                <button id="btn-refresh-articulos" class="btn-secondary" type="button" title="Refrescar">↺</button>
             </div>
-        </form>
-
-        <div class="actions-row">
-            <button id="btn-todos" class="btn-secondary" type="button">Ver todos los artículos</button>
+            <button id="btn-new-articulo" class="btn-success" type="button">+ Nuevo Artículo</button>
         </div>
+        <div class="status-bar">
+            <span id="status-articulos">Cargando artículos...</span>
+        </div>
+        <div id="grid-articulos" class="articulos-grid"></div>
+    </section>
 
-        <p id="status" role="status" aria-live="polite"></p>
-        <section id="results" aria-label="Resultados de artículos"></section>
+    <!-- SECCIÓN: TIPOS DE ARTÍCULO -->
+    <section id="view-tipos" class="tab-view" style="display: none;">
+        <div class="toolbar">
+            <span style="font-weight: 600; color: #475569;">Catálogo de Categorías / Tipos</span>
+            <button id="btn-new-tipo" class="btn-success" type="button">+ Nuevo Tipo</button>
+        </div>
+        <div class="status-bar">
+            <span id="status-tipos">Cargando tipos...</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">ID</th>
+                        <th>Descripción</th>
+                        <th style="width: 140px; text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-tipos"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- SECCIÓN: UNIDADES DE MEDIDA -->
+    <section id="view-unidades" class="tab-view" style="display: none;">
+        <div class="toolbar">
+            <span style="font-weight: 600; color: #475569;">Catálogo de Unidades de Medida</span>
+            <button id="btn-new-unidad" class="btn-success" type="button">+ Nueva Unidad</button>
+        </div>
+        <div class="status-bar">
+            <span id="status-unidades">Cargando unidades...</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">ID</th>
+                        <th>Descripción</th>
+                        <th style="width: 140px; text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-unidades"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- SECCIÓN: PROVEEDORES -->
+    <section id="view-proveedores" class="tab-view" style="display: none;">
+        <div class="toolbar">
+            <span style="font-weight: 600; color: #475569;">Catálogo de Proveedores Registrados</span>
+            <button id="btn-new-proveedor" class="btn-success" type="button">+ Nuevo Proveedor</button>
+        </div>
+        <div class="status-bar">
+            <span id="status-proveedores">Cargando proveedores...</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">ID</th>
+                        <th style="width: 150px;">RUC</th>
+                        <th>Razón Social / Nombre</th>
+                        <th style="width: 140px; text-align: right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-proveedores"></tbody>
+            </table>
+        </div>
     </section>
 </main>
 
+<!-- MODAL: ARTÍCULO -->
+<div id="modal-articulo" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-articulo-title">Nuevo Artículo</h3>
+            <button class="btn-close" type="button" onclick="closeModal('modal-articulo')">&times;</button>
+        </div>
+        <form id="form-articulo">
+            <input type="hidden" id="art-id">
+            <div class="form-group">
+                <label for="art-desc">Descripción del Artículo *</label>
+                <input id="art-desc" type="text" required placeholder="Ej. Queso Mozzarella 500g">
+            </div>
+            <div class="form-group">
+                <label for="art-precio">Precio Unitario (S/) *</label>
+                <input id="art-precio" type="number" step="0.01" min="0" required placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label for="art-tipo">Tipo de Artículo *</label>
+                <select id="art-tipo" required></select>
+            </div>
+            <div class="form-group">
+                <label for="art-unidad">Unidad de Medida *</label>
+                <select id="art-unidad" required></select>
+            </div>
+            <div class="form-group">
+                <label for="art-proveedor">Proveedor *</label>
+                <select id="art-proveedor" required></select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('modal-articulo')">Cancelar</button>
+                <button type="submit" class="btn-success">Guardar Artículo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: TIPO DE ARTÍCULO -->
+<div id="modal-tipo" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-tipo-title">Nuevo Tipo de Artículo</h3>
+            <button class="btn-close" type="button" onclick="closeModal('modal-tipo')">&times;</button>
+        </div>
+        <form id="form-tipo">
+            <input type="hidden" id="tipo-id">
+            <div class="form-group">
+                <label for="tipo-desc">Descripción / Categoría *</label>
+                <input id="tipo-desc" type="text" required placeholder="Ej. Helados y Postres">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('modal-tipo')">Cancelar</button>
+                <button type="submit" class="btn-success">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: UNIDAD DE MEDIDA -->
+<div id="modal-unidad" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-unidad-title">Nueva Unidad de Medida</h3>
+            <button class="btn-close" type="button" onclick="closeModal('modal-unidad')">&times;</button>
+        </div>
+        <form id="form-unidad">
+            <input type="hidden" id="unidad-id">
+            <div class="form-group">
+                <label for="unidad-desc">Descripción y Símbolo *</label>
+                <input id="unidad-desc" type="text" required placeholder="Ej. Pack x6 (pack)">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('modal-unidad')">Cancelar</button>
+                <button type="submit" class="btn-success">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: PROVEEDOR -->
+<div id="modal-proveedor" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-proveedor-title">Nuevo Proveedor</h3>
+            <button class="btn-close" type="button" onclick="closeModal('modal-proveedor')">&times;</button>
+        </div>
+        <form id="form-proveedor">
+            <input type="hidden" id="prov-id">
+            <div class="form-group">
+                <label for="prov-ruc">RUC (11 dígitos) *</label>
+                <input id="prov-ruc" type="text" maxlength="11" pattern="[0-9]{11}" required placeholder="Ej. 20400040004">
+            </div>
+            <div class="form-group">
+                <label for="prov-nombre">Razón Social / Nombre *</label>
+                <input id="prov-nombre" type="text" required placeholder="Ej. Lacteos del Sur S.A.C.">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal('modal-proveedor')">Cancelar</button>
+                <button type="submit" class="btn-success">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Notificación Toast -->
+<div id="toast"></div>
+
 <script>
-    const form = document.querySelector("#search-form");
-    const input = document.querySelector("#termino");
-    const searchButton = document.querySelector("#search-button");
-    const btnTodos = document.querySelector("#btn-todos");
-    const status = document.querySelector("#status");
-    const results = document.querySelector("#results");
+    // Estado en memoria para combos y listas
+    let cacheTipos = [];
+    let cacheUnidades = [];
+    let cacheProveedores = [];
 
-    function renderArticulos(articulos) {
-        results.replaceChildren();
-        if (!articulos || articulos.length === 0) {
-            status.textContent = "No se encontraron artículos que coincidan con la búsqueda.";
-            return;
-        }
-
-        status.textContent = articulos.length === 1 
-            ? "Se encontró 1 artículo:" 
-            : `Se encontraron ${articulos.length} artículos:`;
-
-        for (const art of articulos) {
-            const card = document.createElement("article");
-            card.className = "result-card";
-
-            const badge = document.createElement("span");
-            badge.className = "badge";
-            badge.textContent = art.tipoArticulo ? art.tipoArticulo.descripcion : "General";
-            card.append(badge);
-
-            const title = document.createElement("h2");
-            title.textContent = art.descripcion;
-            card.append(title);
-
-            const price = document.createElement("div");
-            price.className = "price-tag";
-            price.textContent = `S/ ${parseFloat(art.precio).toFixed(2)}`;
-            card.append(price);
-
-            const details = [
-                { label: "Unidad", value: art.unidadMedida ? art.unidadMedida.descripcion : "-" },
-                { label: "Proveedor", value: art.proveedor ? art.proveedor.nombre : "-" },
-                { label: "RUC", value: art.proveedor ? art.proveedor.ruc : "-" }
-            ];
-
-            for (const d of details) {
-                const row = document.createElement("div");
-                row.className = "detail-row";
-                const lbl = document.createElement("span");
-                lbl.textContent = d.label;
-                const val = document.createElement("strong");
-                val.textContent = d.value;
-                row.append(lbl, val);
-                card.append(row);
-            }
-
-            results.append(card);
-        }
+    // Notificaciones Toast
+    function showToast(message, type = "success") {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.className = `show ${type}`;
+        setTimeout(() => { toast.className = ""; }, 3500);
     }
 
-    async function buscarArticulos(termino) {
-        searchButton.disabled = true;
-        status.textContent = "Consultando servicio…";
-        results.replaceChildren();
+    // Modal Helpers
+    function openModal(id) {
+        document.getElementById(id).classList.add("active");
+    }
+    function closeModal(id) {
+        document.getElementById(id).classList.remove("active");
+    }
+
+    // Navegación de pestañas
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".tab-view").forEach(v => v.style.display = "none");
+            
+            btn.classList.add("active");
+            const tabName = btn.dataset.tab;
+            document.getElementById(`view-${tabName}`).style.display = "block";
+
+            if (tabName === "articulos") cargarArticulos();
+            else if (tabName === "tipos") cargarTipos();
+            else if (tabName === "unidades") cargarUnidades();
+            else if (tabName === "proveedores") cargarProveedores();
+        });
+    });
+
+    // ========================================================
+    // 1. CRUD ARTÍCULOS
+    // ========================================================
+    async function cargarArticulos(termino = "") {
+        const status = document.getElementById("status-articulos");
+        const grid = document.getElementById("grid-articulos");
+        status.textContent = "Cargando artículos...";
+        grid.replaceChildren();
 
         try {
-            const url = termino 
-                ? `/api/articulos/buscar?termino=${encodeURIComponent(termino)}` 
+            const url = termino.trim() 
+                ? `/api/articulos/buscar?termino=${encodeURIComponent(termino.trim())}` 
                 : `/api/articulos`;
             const resp = await fetch(url);
-            if (!resp.ok) throw new Error("Error en la consulta");
+            if (!resp.ok) throw new Error("Error al obtener artículos");
             const data = await resp.json();
-            renderArticulos(data);
+
+            status.textContent = `${data.length} artículo(s) encontrado(s).`;
+            if (data.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No se encontraron artículos registrados.</div>';
+                return;
+            }
+
+            data.forEach(art => {
+                const card = document.createElement("article");
+                card.className = "card";
+
+                const badge = document.createElement("span");
+                badge.className = "badge";
+                badge.textContent = art.tipoArticulo ? art.tipoArticulo.descripcion : "General";
+
+                const title = document.createElement("h2");
+                title.textContent = art.descripcion;
+
+                const price = document.createElement("div");
+                price.className = "price-tag";
+                price.textContent = `S/ ${parseFloat(art.precio).toFixed(2)}`;
+
+                const detUnidad = createDetailRow("Unidad", art.unidadMedida ? art.unidadMedida.descripcion : "-");
+                const detProv = createDetailRow("Proveedor", art.proveedor ? art.proveedor.nombre : "-");
+                const detRuc = createDetailRow("RUC", art.proveedor ? art.proveedor.ruc : "-");
+
+                const actions = document.createElement("div");
+                actions.className = "card-actions";
+                
+                const btnEdit = document.createElement("button");
+                btnEdit.className = "btn-secondary btn-sm";
+                btnEdit.textContent = "✏️ Editar";
+                btnEdit.onclick = () => editarArticulo(art);
+
+                const btnDel = document.createElement("button");
+                btnDel.className = "btn-danger btn-sm";
+                btnDel.textContent = "🗑️ Eliminar";
+                btnDel.onclick = () => eliminarArticulo(art.idArticulo, art.descripcion);
+
+                actions.append(btnEdit, btnDel);
+                card.append(badge, title, price, detUnidad, detProv, detRuc, actions);
+                grid.append(card);
+            });
         } catch (err) {
-            status.textContent = "Error al conectar con la API de abastecimiento. Verifica que el servidor esté activo.";
-        } finally {
-            searchButton.disabled = false;
+            status.textContent = "Error al conectar con el servidor.";
+            showToast("No se pudieron cargar los artículos", "error");
         }
     }
 
-    form.addEventListener("submit", (e) => {
+    function createDetailRow(label, value) {
+        const row = document.createElement("div");
+        row.className = "detail-row";
+        row.innerHTML = `<span>${label}</span><strong>${value}</strong>`;
+        return row;
+    }
+
+    document.getElementById("btn-search-articulos").onclick = () => {
+        cargarArticulos(document.getElementById("search-articulos").value);
+    };
+    document.getElementById("search-articulos").onkeydown = (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            cargarArticulos(e.target.value);
+        }
+    };
+    document.getElementById("btn-refresh-articulos").onclick = () => {
+        document.getElementById("search-articulos").value = "";
+        cargarArticulos("");
+    };
+
+    document.getElementById("btn-new-articulo").onclick = async () => {
+        await cargarCatalogosAuxiliares();
+        document.getElementById("form-articulo").reset();
+        document.getElementById("art-id").value = "";
+        document.getElementById("modal-articulo-title").textContent = "Nuevo Artículo";
+        openModal("modal-articulo");
+    };
+
+    async function editarArticulo(art) {
+        await cargarCatalogosAuxiliares();
+        document.getElementById("art-id").value = art.idArticulo;
+        document.getElementById("art-desc").value = art.descripcion;
+        document.getElementById("art-precio").value = art.precio;
+        document.getElementById("art-tipo").value = art.idTipoArticulo || (art.tipoArticulo ? art.tipoArticulo.idTipoArticulo : "");
+        document.getElementById("art-unidad").value = art.idUnidadMedida || (art.unidadMedida ? art.unidadMedida.idUnidadMedida : "");
+        document.getElementById("art-proveedor").value = art.idProveedor || (art.proveedor ? art.proveedor.idProveedor : "");
+        document.getElementById("modal-articulo-title").textContent = `Editar Artículo #${art.idArticulo}`;
+        openModal("modal-articulo");
+    }
+
+    document.getElementById("form-articulo").onsubmit = async (e) => {
         e.preventDefault();
-        const query = input.value.trim();
-        buscarArticulos(query);
-    });
+        const id = document.getElementById("art-id").value;
+        const payload = {
+            descripcion: document.getElementById("art-desc").value.trim(),
+            precio: parseFloat(document.getElementById("art-precio").value),
+            idTipoArticulo: parseInt(document.getElementById("art-tipo").value),
+            idUnidadMedida: parseInt(document.getElementById("art-unidad").value),
+            idProveedor: parseInt(document.getElementById("art-proveedor").value)
+        };
 
-    btnTodos.addEventListener("click", () => {
-        input.value = "";
-        buscarArticulos("");
-    });
+        const isEdit = !!id;
+        const url = isEdit ? `/api/articulos/${id}` : `/api/articulos`;
+        const method = isEdit ? "PUT" : "POST";
 
-    // Carga inicial automática de todos los artículos
-    buscarArticulos("");
+        try {
+            const resp = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) throw new Error("Error al guardar el artículo");
+            closeModal("modal-articulo");
+            showToast(isEdit ? "Artículo actualizado con éxito" : "Artículo creado con éxito", "success");
+            cargarArticulos();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    };
+
+    async function eliminarArticulo(id, descripcion) {
+        if (!confirm(`¿Estás seguro de eliminar el artículo "${descripcion}"?`)) return;
+        try {
+            const resp = await fetch(`/api/articulos/${id}`, { method: "DELETE" });
+            if (!resp.ok) throw new Error("No se pudo eliminar el artículo");
+            showToast("Artículo eliminado con éxito", "success");
+            cargarArticulos();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    }
+
+    // ========================================================
+    // 2. CRUD TIPOS DE ARTÍCULO
+    // ========================================================
+    async function cargarTipos() {
+        const status = document.getElementById("status-tipos");
+        const tbody = document.getElementById("tbody-tipos");
+        status.textContent = "Cargando...";
+        tbody.replaceChildren();
+
+        try {
+            const resp = await fetch("/api/tipos");
+            const data = await resp.json();
+            cacheTipos = data;
+            status.textContent = `${data.length} tipo(s) registrado(s).`;
+
+            data.forEach(t => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>#${t.idTipoArticulo}</strong></td>
+                    <td>${t.descripcion}</td>
+                    <td class="table-actions">
+                        <button class="btn-secondary btn-sm" onclick='editarTipo(${JSON.stringify(t)})'>✏️ Editar</button>
+                        <button class="btn-danger btn-sm" onclick='eliminarTipo(${t.idTipoArticulo}, "${t.descripcion}")'>🗑️</button>
+                    </td>
+                `;
+                tbody.append(tr);
+            });
+        } catch (err) {
+            status.textContent = "Error al cargar tipos";
+            showToast("Error al cargar tipos", "error");
+        }
+    }
+
+    document.getElementById("btn-new-tipo").onclick = () => {
+        document.getElementById("form-tipo").reset();
+        document.getElementById("tipo-id").value = "";
+        document.getElementById("modal-tipo-title").textContent = "Nuevo Tipo de Artículo";
+        openModal("modal-tipo");
+    };
+
+    function editarTipo(t) {
+        document.getElementById("tipo-id").value = t.idTipoArticulo;
+        document.getElementById("tipo-desc").value = t.descripcion;
+        document.getElementById("modal-tipo-title").textContent = `Editar Tipo #${t.idTipoArticulo}`;
+        openModal("modal-tipo");
+    }
+
+    document.getElementById("form-tipo").onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("tipo-id").value;
+        const payload = { descripcion: document.getElementById("tipo-desc").value.trim() };
+        const isEdit = !!id;
+        const url = isEdit ? `/api/tipos/${id}` : `/api/tipos`;
+        const method = isEdit ? "PUT" : "POST";
+
+        try {
+            const resp = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) throw new Error("Error al guardar tipo");
+            closeModal("modal-tipo");
+            showToast(isEdit ? "Tipo actualizado" : "Tipo creado", "success");
+            cargarTipos();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    };
+
+    async function eliminarTipo(id, descripcion) {
+        if (!confirm(`¿Eliminar tipo "${descripcion}"?`)) return;
+        try {
+            const resp = await fetch(`/api/tipos/${id}`, { method: "DELETE" });
+            if (resp.status === 409) {
+                const errData = await resp.json();
+                showToast(errData.mensaje || "Conflicto: Existen artículos asociados", "error");
+                return;
+            }
+            if (!resp.ok) throw new Error("Error al eliminar");
+            showToast("Tipo eliminado", "success");
+            cargarTipos();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    }
+
+    // ========================================================
+    // 3. CRUD UNIDADES DE MEDIDA
+    // ========================================================
+    async function cargarUnidades() {
+        const status = document.getElementById("status-unidades");
+        const tbody = document.getElementById("tbody-unidades");
+        status.textContent = "Cargando...";
+        tbody.replaceChildren();
+
+        try {
+            const resp = await fetch("/api/unidades");
+            const data = await resp.json();
+            cacheUnidades = data;
+            status.textContent = `${data.length} unidad(es) registrada(s).`;
+
+            data.forEach(u => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>#${u.idUnidadMedida}</strong></td>
+                    <td>${u.descripcion}</td>
+                    <td class="table-actions">
+                        <button class="btn-secondary btn-sm" onclick='editarUnidad(${JSON.stringify(u)})'>✏️ Editar</button>
+                        <button class="btn-danger btn-sm" onclick='eliminarUnidad(${u.idUnidadMedida}, "${u.descripcion}")'>🗑️</button>
+                    </td>
+                `;
+                tbody.append(tr);
+            });
+        } catch (err) {
+            status.textContent = "Error al cargar unidades";
+            showToast("Error al cargar unidades", "error");
+        }
+    }
+
+    document.getElementById("btn-new-unidad").onclick = () => {
+        document.getElementById("form-unidad").reset();
+        document.getElementById("unidad-id").value = "";
+        document.getElementById("modal-unidad-title").textContent = "Nueva Unidad de Medida";
+        openModal("modal-unidad");
+    };
+
+    function editarUnidad(u) {
+        document.getElementById("unidad-id").value = u.idUnidadMedida;
+        document.getElementById("unidad-desc").value = u.descripcion;
+        document.getElementById("modal-unidad-title").textContent = `Editar Unidad #${u.idUnidadMedida}`;
+        openModal("modal-unidad");
+    }
+
+    document.getElementById("form-unidad").onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("unidad-id").value;
+        const payload = { descripcion: document.getElementById("unidad-desc").value.trim() };
+        const isEdit = !!id;
+        const url = isEdit ? `/api/unidades/${id}` : `/api/unidades`;
+        const method = isEdit ? "PUT" : "POST";
+
+        try {
+            const resp = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) throw new Error("Error al guardar unidad");
+            closeModal("modal-unidad");
+            showToast(isEdit ? "Unidad actualizada" : "Unidad creada", "success");
+            cargarUnidades();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    };
+
+    async function eliminarUnidad(id, descripcion) {
+        if (!confirm(`¿Eliminar unidad "${descripcion}"?`)) return;
+        try {
+            const resp = await fetch(`/api/unidades/${id}`, { method: "DELETE" });
+            if (resp.status === 409) {
+                const errData = await resp.json();
+                showToast(errData.mensaje || "Conflicto: Existen artículos asociados", "error");
+                return;
+            }
+            if (!resp.ok) throw new Error("Error al eliminar");
+            showToast("Unidad eliminada", "success");
+            cargarUnidades();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    }
+
+    // ========================================================
+    // 4. CRUD PROVEEDORES
+    // ========================================================
+    async function cargarProveedores() {
+        const status = document.getElementById("status-proveedores");
+        const tbody = document.getElementById("tbody-proveedores");
+        status.textContent = "Cargando...";
+        tbody.replaceChildren();
+
+        try {
+            const resp = await fetch("/api/proveedores");
+            const data = await resp.json();
+            cacheProveedores = data;
+            status.textContent = `${data.length} proveedor(es) registrado(s).`;
+
+            data.forEach(p => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>#${p.idProveedor}</strong></td>
+                    <td><code>${p.ruc}</code></td>
+                    <td>${p.nombre}</td>
+                    <td class="table-actions">
+                        <button class="btn-secondary btn-sm" onclick='editarProveedor(${JSON.stringify(p)})'>✏️ Editar</button>
+                        <button class="btn-danger btn-sm" onclick='eliminarProveedor(${p.idProveedor}, "${p.nombre}")'>🗑️</button>
+                    </td>
+                `;
+                tbody.append(tr);
+            });
+        } catch (err) {
+            status.textContent = "Error al cargar proveedores";
+            showToast("Error al cargar proveedores", "error");
+        }
+    }
+
+    document.getElementById("btn-new-proveedor").onclick = () => {
+        document.getElementById("form-proveedor").reset();
+        document.getElementById("prov-id").value = "";
+        document.getElementById("modal-proveedor-title").textContent = "Nuevo Proveedor";
+        openModal("modal-proveedor");
+    };
+
+    function editarProveedor(p) {
+        document.getElementById("prov-id").value = p.idProveedor;
+        document.getElementById("prov-ruc").value = p.ruc;
+        document.getElementById("prov-nombre").value = p.nombre;
+        document.getElementById("modal-proveedor-title").textContent = `Editar Proveedor #${p.idProveedor}`;
+        openModal("modal-proveedor");
+    }
+
+    document.getElementById("form-proveedor").onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("prov-id").value;
+        const payload = {
+            ruc: document.getElementById("prov-ruc").value.trim(),
+            nombre: document.getElementById("prov-nombre").value.trim()
+        };
+        const isEdit = !!id;
+        const url = isEdit ? `/api/proveedores/${id}` : `/api/proveedores`;
+        const method = isEdit ? "PUT" : "POST";
+
+        try {
+            const resp = await fetch(url, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) throw new Error("Error al guardar proveedor");
+            closeModal("modal-proveedor");
+            showToast(isEdit ? "Proveedor actualizado" : "Proveedor creado", "success");
+            cargarProveedores();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    };
+
+    async function eliminarProveedor(id, nombre) {
+        if (!confirm(`¿Eliminar proveedor "${nombre}"?`)) return;
+        try {
+            const resp = await fetch(`/api/proveedores/${id}`, { method: "DELETE" });
+            if (resp.status === 409) {
+                const errData = await resp.json();
+                showToast(errData.mensaje || "Conflicto: Existen artículos asociados", "error");
+                return;
+            }
+            if (!resp.ok) throw new Error("Error al eliminar");
+            showToast("Proveedor eliminado", "success");
+            cargarProveedores();
+        } catch (err) {
+            showToast(err.message, "error");
+        }
+    }
+
+    // ========================================================
+    // SELECTS AUXILIARES PARA EL FORMULARIO DE ARTÍCULOS
+    // ========================================================
+    async function cargarCatalogosAuxiliares() {
+        try {
+            const [respTipos, respUnidades, respProv] = await Promise.all([
+                fetch("/api/tipos").then(r => r.json()),
+                fetch("/api/unidades").then(r => r.json()),
+                fetch("/api/proveedores").then(r => r.json())
+            ]);
+            cacheTipos = respTipos;
+            cacheUnidades = respUnidades;
+            cacheProveedores = respProv;
+
+            const selectTipo = document.getElementById("art-tipo");
+            selectTipo.innerHTML = '<option value="">-- Seleccione Tipo --</option>' + 
+                cacheTipos.map(t => `<option value="${t.idTipoArticulo}">${t.descripcion}</option>`).join("");
+
+            const selectUnidad = document.getElementById("art-unidad");
+            selectUnidad.innerHTML = '<option value="">-- Seleccione Unidad --</option>' + 
+                cacheUnidades.map(u => `<option value="${u.idUnidadMedida}">${u.descripcion}</option>`).join("");
+
+            const selectProv = document.getElementById("art-proveedor");
+            selectProv.innerHTML = '<option value="">-- Seleccione Proveedor --</option>' + 
+                cacheProveedores.map(p => `<option value="${p.idProveedor}">${p.nombre} (RUC: ${p.ruc})</option>`).join("");
+        } catch (err) {
+            console.error("Error al cargar catálogos auxiliares:", err);
+        }
+    }
+
+    // Inicialización al cargar la página
+    cargarArticulos();
 </script>
 </body>
 </html>
