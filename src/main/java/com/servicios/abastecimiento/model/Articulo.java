@@ -1,44 +1,53 @@
 package com.servicios.abastecimiento.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.math.BigDecimal;
 
-@Entity
-@Table(name = "articulo")
+@Document(collection = "articulo")
 public class Articulo {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_articulo")
+    @Field("_id")
     private Integer idArticulo;
 
-    @Column(name = "descripcion", nullable = false, length = 150)
+    @Field("descripcion")
     private String descripcion;
 
-    @Column(name = "precio", nullable = false, precision = 10, scale = 2)
+    @Field("precio")
     private BigDecimal precio;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_tipo_articulo", nullable = false)
+    @Field("id_tipo_articulo")
+    private Integer idTipoArticulo;
+
+    @Field("id_unidad_medida")
+    private Integer idUnidadMedida;
+
+    @Field("id_proveedor")
+    private Integer idProveedor;
+
+    @Transient
     private TipoArticulo tipoArticulo;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_unidad_medida", nullable = false)
+    @Transient
     private UnidadMedida unidadMedida;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_proveedor", nullable = false)
+    @Transient
     private Proveedor proveedor;
 
-    protected Articulo() {
+    public Articulo() {
+    }
+
+    public Articulo(Integer idArticulo, String descripcion, BigDecimal precio, Integer idTipoArticulo, Integer idUnidadMedida, Integer idProveedor) {
+        this.idArticulo = idArticulo;
+        this.descripcion = descripcion;
+        this.precio = precio;
+        this.idTipoArticulo = idTipoArticulo;
+        this.idUnidadMedida = idUnidadMedida;
+        this.idProveedor = idProveedor;
     }
 
     public Articulo(String descripcion, BigDecimal precio, TipoArticulo tipoArticulo, UnidadMedida unidadMedida, Proveedor proveedor) {
@@ -47,6 +56,9 @@ public class Articulo {
         this.tipoArticulo = tipoArticulo;
         this.unidadMedida = unidadMedida;
         this.proveedor = proveedor;
+        if (tipoArticulo != null) this.idTipoArticulo = tipoArticulo.getIdTipoArticulo();
+        if (unidadMedida != null) this.idUnidadMedida = unidadMedida.getIdUnidadMedida();
+        if (proveedor != null) this.idProveedor = proveedor.getIdProveedor();
     }
 
     public Articulo(Integer idArticulo, String descripcion, BigDecimal precio, TipoArticulo tipoArticulo, UnidadMedida unidadMedida, Proveedor proveedor) {
@@ -56,6 +68,9 @@ public class Articulo {
         this.tipoArticulo = tipoArticulo;
         this.unidadMedida = unidadMedida;
         this.proveedor = proveedor;
+        if (tipoArticulo != null) this.idTipoArticulo = tipoArticulo.getIdTipoArticulo();
+        if (unidadMedida != null) this.idUnidadMedida = unidadMedida.getIdUnidadMedida();
+        if (proveedor != null) this.idProveedor = proveedor.getIdProveedor();
     }
 
     public Integer getIdArticulo() {
@@ -80,6 +95,30 @@ public class Articulo {
 
     public void setPrecio(BigDecimal precio) {
         this.precio = precio;
+    }
+
+    public Integer getIdTipoArticulo() {
+        return idTipoArticulo;
+    }
+
+    public void setIdTipoArticulo(Integer idTipoArticulo) {
+        this.idTipoArticulo = idTipoArticulo;
+    }
+
+    public Integer getIdUnidadMedida() {
+        return idUnidadMedida;
+    }
+
+    public void setIdUnidadMedida(Integer idUnidadMedida) {
+        this.idUnidadMedida = idUnidadMedida;
+    }
+
+    public Integer getIdProveedor() {
+        return idProveedor;
+    }
+
+    public void setIdProveedor(Integer idProveedor) {
+        this.idProveedor = idProveedor;
     }
 
     public TipoArticulo getTipoArticulo() {

@@ -1,25 +1,20 @@
 package com.servicios.abastecimiento.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
-@Entity
-@Table(name = "tipo_articulo")
+@Document(collection = "tipo_articulo")
 public class TipoArticulo {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_tipo_articulo")
+    @Field("_id")
     private Integer idTipoArticulo;
 
-    @Column(name = "descripcion", nullable = false, length = 100)
+    @Field("descripcion")
     private String descripcion;
 
-    protected TipoArticulo() {
+    public TipoArticulo() {
     }
 
     public TipoArticulo(String descripcion) {

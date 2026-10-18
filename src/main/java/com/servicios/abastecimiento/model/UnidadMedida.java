@@ -1,25 +1,20 @@
 package com.servicios.abastecimiento.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
-@Entity
-@Table(name = "unidad_medida")
+@Document(collection = "unidad_medida")
 public class UnidadMedida {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_unidad_medida")
+    @Field("_id")
     private Integer idUnidadMedida;
 
-    @Column(name = "descripcion", nullable = false, length = 50)
+    @Field("descripcion")
     private String descripcion;
 
-    protected UnidadMedida() {
+    public UnidadMedida() {
     }
 
     public UnidadMedida(String descripcion) {

@@ -31,12 +31,26 @@ public class ArticuloService {
         this.proveedorRepository = proveedorRepository;
     }
 
+    private Articulo enriquecer(Articulo a) {
+        if (a == null) return null;
+        if (a.getIdTipoArticulo() != null) {
+            tipoArticuloRepository.findById(a.getIdTipoArticulo()).ifPresent(a::setTipoArticulo);
+        }
+        if (a.getIdUnidadMedida() != null) {
+            unidadMedidaRepository.findById(a.getIdUnidadMedida()).ifPresent(a::setUnidadMedida);
+        }
+        if (a.getIdProveedor() != null) {
+            proveedorRepository.findById(a.getIdProveedor()).ifPresent(a::setProveedor);
+        }
+        return a;
+    }
+
     public List<Articulo> listarArticulos() {
-        return articuloRepository.findAll();
+        return articuloRepository.findAll().stream().map(this::enriquecer).toList();
     }
 
     public Optional<Articulo> obtenerPorId(Integer id) {
-        return articuloRepository.findById(id);
+        return articuloRepository.findById(id).map(this::enriquecer);
     }
 
     public List<Articulo> buscarPorDescripcion(String descripcion) {
@@ -44,15 +58,24 @@ public class ArticuloService {
         if (termino.isEmpty()) {
             return List.of();
         }
-        return articuloRepository.findByDescripcionContainingIgnoreCase(termino);
+        return articuloRepository.findByDescripcionContainingIgnoreCase(termino)
+                .stream()
+                .map(this::enriquecer)
+                .toList();
     }
 
     public List<Articulo> listarPorTipo(Integer idTipoArticulo) {
-        return articuloRepository.findByTipoArticuloIdTipoArticulo(idTipoArticulo);
+        return articuloRepository.findByIdTipoArticulo(idTipoArticulo)
+                .stream()
+                .map(this::enriquecer)
+                .toList();
     }
 
     public List<Articulo> listarPorProveedor(Integer idProveedor) {
-        return articuloRepository.findByProveedorIdProveedor(idProveedor);
+        return articuloRepository.findByIdProveedor(idProveedor)
+                .stream()
+                .map(this::enriquecer)
+                .toList();
     }
 
     public List<TipoArticulo> listarTipos() {

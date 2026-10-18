@@ -1,28 +1,23 @@
 package com.servicios.abastecimiento.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
-@Entity
-@Table(name = "proveedor")
+@Document(collection = "proveedor")
 public class Proveedor {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_proveedor")
+    @Field("_id")
     private Integer idProveedor;
 
-    @Column(name = "ruc", nullable = false, unique = true, length = 11)
+    @Field("ruc")
     private String ruc;
 
-    @Column(name = "nombre", nullable = false, length = 150)
+    @Field("nombre")
     private String nombre;
 
-    protected Proveedor() {
+    public Proveedor() {
     }
 
     public Proveedor(String ruc, String nombre) {
