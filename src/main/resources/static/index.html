@@ -11,9 +11,7 @@
             color: #1e293b;
             background: #f1f5f9;
         }
-
         * { box-sizing: border-box; }
-
         body {
             min-height: 100vh;
             margin: 0;
@@ -22,16 +20,14 @@
             align-items: center;
             padding: 30px 16px;
         }
-
         main {
-            width: min(100%, 780px);
+            width: min(100%, 820px);
             padding: 36px;
             border: 1px solid #e2e8f0;
             border-radius: 18px;
             background: #ffffff;
             box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
         }
-
         .eyebrow {
             margin: 0 0 6px;
             color: #0284c7;
@@ -40,31 +36,35 @@
             letter-spacing: .12em;
             text-transform: uppercase;
         }
-
-        h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 5vw, 2.2rem); color: #0f172a; }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.2rem); color: #0f172a; }
         .intro { margin: 0 0 24px; color: #64748b; line-height: 1.5; font-size: 0.95rem; }
-
+        
         .search-container {
             display: flex;
             gap: 10px;
             margin-bottom: 16px;
         }
-
-        input {
-            flex: 1;
+        input, select {
             padding: 12px 16px;
             border: 1px solid #cbd5e1;
             border-radius: 10px;
             font: inherit;
             font-size: 0.95rem;
+            width: 100%;
         }
-
-        input:focus {
+        input:focus, select:focus {
             outline: none;
             border-color: #0284c7;
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
         }
-
         button {
             padding: 12px 20px;
             border: 0;
@@ -74,19 +74,17 @@
             font: inherit;
             font-weight: 600;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background 0.2s, transform 0.1s;
         }
-
         button:hover { background: #0369a1; }
         button:disabled { cursor: wait; opacity: .65; }
-
-        .btn-secondary {
-            background: #e2e8f0;
-            color: #334155;
-        }
-        .btn-secondary:hover {
-            background: #cbd5e1;
-        }
+        .btn-secondary { background: #e2e8f0; color: #334155; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-success { background: #16a34a; color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 8px; }
 
         .actions-row {
             display: flex;
@@ -94,7 +92,6 @@
             flex-wrap: wrap;
             margin-bottom: 18px;
         }
-
         #status {
             min-height: 24px;
             margin: 12px 0;
@@ -102,14 +99,12 @@
             font-size: 0.9rem;
             font-weight: 500;
         }
-
         #results {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
             gap: 16px;
             margin-top: 14px;
         }
-
         .result-card {
             padding: 20px;
             border: 1px solid #e2e8f0;
@@ -120,12 +115,10 @@
             justify-content: space-between;
             transition: transform 0.15s, box-shadow 0.15s;
         }
-
         .result-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
         }
-
         .badge {
             align-self: flex-start;
             background: #e0f2fe;
@@ -137,20 +130,8 @@
             margin-bottom: 8px;
             text-transform: uppercase;
         }
-
-        .result-card h2 {
-            margin: 0 0 12px;
-            font-size: 1.15rem;
-            color: #0f172a;
-        }
-
-        .price-tag {
-            font-size: 1.35rem;
-            font-weight: 800;
-            color: #047857;
-            margin-bottom: 12px;
-        }
-
+        .result-card h2 { margin: 0 0 12px; font-size: 1.15rem; color: #0f172a; }
+        .price-tag { font-size: 1.35rem; font-weight: 800; color: #047857; margin-bottom: 12px; }
         .detail-row {
             display: flex;
             justify-content: space-between;
@@ -160,11 +141,34 @@
             font-size: 0.88rem;
             border-top: 1px solid #e2e8f0;
         }
-
-        .detail-row strong {
-            color: #1e293b;
-            text-align: right;
+        .detail-row strong { color: #1e293b; text-align: right; }
+        
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed #cbd5e1;
         }
+
+        /* Modal Styles */
+        dialog {
+            border: none;
+            border-radius: 16px;
+            padding: 28px;
+            width: min(100%, 500px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            background: #ffffff;
+        }
+        dialog::backdrop {
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(2px);
+        }
+        .dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .dialog-header h3 { margin: 0; font-size: 1.3rem; color: #0f172a; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .dialog-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
         @media (max-width: 580px) {
             main { padding: 24px 18px; }
@@ -177,9 +181,12 @@
 <main>
     <section>
         <p class="eyebrow">Sistemas Orientados a Servicios (SOA)</p>
-        <h1>Catálogo de Abastecimiento</h1>
-        <p class="intro">Consulta de artículos del rubro <strong>Lácteos y Derivados</strong>. Base de datos <code>abastecimiento</code> en PostgreSQL.</p>
-
+        <div class="header-row">
+            <h1>Catálogo de Abastecimiento</h1>
+            <button id="btn-nuevo" class="btn-success" type="button">+ Nuevo Artículo</button>
+        </div>
+        <p class="intro">Consulta y gestión (CRUD) de artículos del rubro <strong>Lácteos y Derivados</strong>. Base de datos <code>abastecimiento</code> en PostgreSQL.</p>
+        
         <form id="search-form">
             <div class="search-container">
                 <input id="termino" name="termino" type="search" placeholder="Ej. Leche, Queso, Yogurt, Mantequilla..." autocomplete="off">
@@ -189,20 +196,108 @@
 
         <div class="actions-row">
             <button id="btn-todos" class="btn-secondary" type="button">Ver todos los artículos</button>
+            <button id="btn-mayor-precio" class="btn-secondary" type="button">Artículo con mayor precio</button>
         </div>
 
         <p id="status" role="status" aria-live="polite"></p>
+
         <section id="results" aria-label="Resultados de artículos"></section>
     </section>
 </main>
+
+<!-- Modal Formulario (Crear / Editar) -->
+<dialog id="article-dialog">
+    <div class="dialog-header">
+        <h3 id="dialog-title">Nuevo Artículo</h3>
+    </div>
+    <form id="article-form">
+        <input type="hidden" id="article-id" name="id">
+        
+        <div class="form-group">
+            <label for="descripcion">Descripción del producto</label>
+            <input type="text" id="descripcion" required placeholder="Ej. Queso Edam 500g">
+        </div>
+
+        <div class="form-group">
+            <label for="precio">Precio (S/)</label>
+            <input type="number" id="precio" step="0.01" min="0" required placeholder="0.00">
+        </div>
+
+        <div class="form-group">
+            <label for="tipoArticulo">Categoría (Tipo)</label>
+            <select id="tipoArticulo" required>
+                <option value="">Cargando tipos...</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="unidadMedida">Unidad de Medida</label>
+            <select id="unidadMedida" required>
+                <option value="">Cargando unidades...</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="proveedor">Proveedor</label>
+            <select id="proveedor" required>
+                <option value="">Cargando proveedores...</option>
+            </select>
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" id="btn-cancelar" class="btn-secondary">Cancelar</button>
+            <button type="submit" id="btn-guardar" class="btn-success">Guardar</button>
+        </div>
+    </form>
+</dialog>
 
 <script>
     const form = document.querySelector("#search-form");
     const input = document.querySelector("#termino");
     const searchButton = document.querySelector("#search-button");
     const btnTodos = document.querySelector("#btn-todos");
+    const btnMayorPrecio = document.querySelector("#btn-mayor-precio");
+    const btnNuevo = document.querySelector("#btn-nuevo");
     const status = document.querySelector("#status");
     const results = document.querySelector("#results");
+
+    // Modal elements
+    const dialog = document.querySelector("#article-dialog");
+    const articleForm = document.querySelector("#article-form");
+    const dialogTitle = document.querySelector("#dialog-title");
+    const btnCancelar = document.querySelector("#btn-cancelar");
+
+    const inputId = document.querySelector("#article-id");
+    const inputDescripcion = document.querySelector("#descripcion");
+    const inputPrecio = document.querySelector("#precio");
+    const selectTipo = document.querySelector("#tipoArticulo");
+    const selectUnidad = document.querySelector("#unidadMedida");
+    const selectProveedor = document.querySelector("#proveedor");
+
+    let tiposList = [];
+    let unidadesList = [];
+    let proveedoresList = [];
+
+    // Cargar listas desplegables para el formulario
+    async function cargarOpcionesSelects() {
+        try {
+            const [respTipos, respUnidades, respProveedores] = await Promise.all([
+                fetch("/api/tipos"),
+                fetch("/api/unidades"),
+                fetch("/api/proveedores")
+            ]);
+
+            tiposList = await respTipos.json();
+            unidadesList = await respUnidades.json();
+            proveedoresList = await respProveedores.json();
+
+            selectTipo.innerHTML = tiposList.map(t => `<option value="${t.idTipoArticulo}">${t.descripcion}</option>`).join("");
+            selectUnidad.innerHTML = unidadesList.map(u => `<option value="${u.idUnidadMedida}">${u.descripcion}</option>`).join("");
+            selectProveedor.innerHTML = proveedoresList.map(p => `<option value="${p.idProveedor}">${p.nombre} (${p.ruc})</option>`).join("");
+        } catch (err) {
+            console.error("Error al cargar selects:", err);
+        }
+    }
 
     function renderArticulos(articulos) {
         results.replaceChildren();
@@ -210,7 +305,6 @@
             status.textContent = "No se encontraron artículos que coincidan con la búsqueda.";
             return;
         }
-
         status.textContent = articulos.length === 1 
             ? "Se encontró 1 artículo:" 
             : `Se encontraron ${articulos.length} artículos:`;
@@ -250,15 +344,31 @@
                 card.append(row);
             }
 
+            // Acciones: Editar y Eliminar
+            const actions = document.createElement("div");
+            actions.className = "card-actions";
+
+            const btnEdit = document.createElement("button");
+            btnEdit.className = "btn-secondary btn-sm";
+            btnEdit.textContent = "Editar";
+            btnEdit.onclick = () => abrirModalEditar(art);
+
+            const btnDelete = document.createElement("button");
+            btnDelete.className = "btn-danger btn-sm";
+            btnDelete.textContent = "Eliminar";
+            btnDelete.onclick = () => eliminarArticulo(art.idArticulo, art.descripcion);
+
+            actions.append(btnEdit, btnDelete);
+            card.append(actions);
+
             results.append(card);
         }
     }
 
     async function buscarArticulos(termino) {
         searchButton.disabled = true;
-        status.textContent = "Consultando servicio…";
+        status.textContent = "Consultando servicio...";
         results.replaceChildren();
-
         try {
             const url = termino 
                 ? `/api/articulos/buscar?termino=${encodeURIComponent(termino)}` 
@@ -274,10 +384,94 @@
         }
     }
 
+    async function obtenerMayorPrecio() {
+        searchButton.disabled = true;
+        status.textContent = "Consultando artículo con mayor precio...";
+        results.replaceChildren();
+        try {
+            const resp = await fetch("/api/articulos/mayor-precio");
+            if (resp.status === 404) {
+                renderArticulos([]);
+                return;
+            }
+            if (!resp.ok) throw new Error("Error en la consulta");
+            const data = await resp.json();
+            renderArticulos([data]);
+        } catch (err) {
+            status.textContent = "Error al conectar con la API de abastecimiento. Verifica que el servidor esté activo.";
+        } finally {
+            searchButton.disabled = false;
+        }
+    }
+
+    function abrirModalNuevo() {
+        dialogTitle.textContent = "Nuevo Artículo";
+        inputId.value = "";
+        articleForm.reset();
+        dialog.showModal();
+    }
+
+    function abrirModalEditar(art) {
+        dialogTitle.textContent = "Editar Artículo";
+        inputId.value = art.idArticulo;
+        inputDescripcion.value = art.descripcion;
+        inputPrecio.value = art.precio;
+        if (art.tipoArticulo) selectTipo.value = art.tipoArticulo.idTipoArticulo;
+        if (art.unidadMedida) selectUnidad.value = art.unidadMedida.idUnidadMedida;
+        if (art.proveedor) selectProveedor.value = art.proveedor.idProveedor;
+        dialog.showModal();
+    }
+
+    async function guardarArticulo(e) {
+        e.preventDefault();
+        const id = inputId.value;
+        const payload = {
+            descripcion: inputDescripcion.value.trim(),
+            precio: parseFloat(inputPrecio.value),
+            tipoArticulo: { idTipoArticulo: parseInt(selectTipo.value) },
+            unidadMedida: { idUnidadMedida: parseInt(selectUnidad.value) },
+            proveedor: { idProveedor: parseInt(selectProveedor.value) }
+        };
+
+        const isEdit = Boolean(id);
+        const url = isEdit ? `/api/articulos/${id}` : "/api/articulos";
+        const method = isEdit ? "PUT" : "POST";
+
+        try {
+            const resp = await fetch(url, {
+                method: method,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!resp.ok) throw new Error("Error al guardar el artículo");
+
+            dialog.close();
+            buscarArticulos(input.value.trim());
+        } catch (err) {
+            alert("No se pudo guardar el artículo. Revisa la consola o el backend.");
+        }
+    }
+
+    async function eliminarArticulo(id, descripcion) {
+        if (!confirm(`¿Está seguro de que desea eliminar "${descripcion}"?`)) {
+            return;
+        }
+
+        try {
+            const resp = await fetch(`/api/articulos/${id}`, { method: "DELETE" });
+            if (!resp.ok) throw new Error("Error al eliminar");
+            
+            buscarArticulos(input.value.trim());
+        } catch (err) {
+            alert("Error al intentar eliminar el artículo.");
+        }
+    }
+
+    // Event Listeners
     form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const query = input.value.trim();
-        buscarArticulos(query);
+        buscarArticulos(input.value.trim());
     });
 
     btnTodos.addEventListener("click", () => {
@@ -285,7 +479,17 @@
         buscarArticulos("");
     });
 
-    // Carga inicial automática de todos los artículos
+    btnMayorPrecio.addEventListener("click", () => {
+        input.value = "";
+        obtenerMayorPrecio();
+    });
+
+    btnNuevo.addEventListener("click", abrirModalNuevo);
+    btnCancelar.addEventListener("click", () => dialog.close());
+    articleForm.addEventListener("submit", guardarArticulo);
+
+    // Carga inicial
+    cargarOpcionesSelects();
     buscarArticulos("");
 </script>
 </body>

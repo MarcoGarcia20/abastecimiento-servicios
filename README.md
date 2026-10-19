@@ -158,6 +158,7 @@ Todos los servicios responden en formato estándar **JSON** (`application/json`)
 | Operación | Método | URL | Descripción |
 | :--- | :--- | :--- | :--- |
 | **Listar todos** | `GET` | `http://localhost:8080/api/articulos` | Devuelve el catálogo completo con categorías, unidades y proveedores. |
+| **Artículo mayor costo** | `GET` | `http://localhost:8080/api/articulos/mayor-precio` | Devuelve el artículo con el precio o costo unitario más alto. |
 | **Consultar por ID** | `GET` | `http://localhost:8080/api/articulos/1` | Devuelve el artículo con ID 1. (Si no existe, devuelve `404 Not Found`). |
 | **Búsqueda por texto** | `GET` | `http://localhost:8080/api/articulos/buscar?termino=leche` | Busca artículos cuya descripción contenga la palabra clave. |
 | **Filtrar por categoría** | `GET` | `http://localhost:8080/api/articulos/tipo/2` | Filtra por tipo de artículo (ej. 2 = Quesos). |

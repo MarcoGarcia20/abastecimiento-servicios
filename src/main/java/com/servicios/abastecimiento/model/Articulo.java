@@ -8,6 +8,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
@@ -20,20 +24,27 @@ public class Articulo {
     @Column(name = "id_articulo")
     private Integer idArticulo;
 
+    @NotBlank(message = "La descripción es obligatoria y no puede estar vacía")
+    @Size(max = 150, message = "La descripción no puede superar los 150 caracteres")
     @Column(name = "descripcion", nullable = false, length = 150)
     private String descripcion;
 
+    @NotNull(message = "El precio es obligatorio")
+    @Positive(message = "El precio debe ser un valor positivo mayor a cero")
     @Column(name = "precio", nullable = false, precision = 10, scale = 2)
     private BigDecimal precio;
 
+    @NotNull(message = "El tipo de artículo es obligatorio")
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_tipo_articulo", nullable = false)
     private TipoArticulo tipoArticulo;
 
+    @NotNull(message = "La unidad de medida es obligatoria")
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_unidad_medida", nullable = false)
     private UnidadMedida unidadMedida;
 
+    @NotNull(message = "El proveedor es obligatorio")
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_proveedor", nullable = false)
     private Proveedor proveedor;
