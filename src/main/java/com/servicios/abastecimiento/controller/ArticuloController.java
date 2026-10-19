@@ -1,11 +1,12 @@
 package com.servicios.abastecimiento.controller;
 
 import com.servicios.abastecimiento.model.Articulo;
-import com.servicios.abastecimiento.model.Proveedor;
-import com.servicios.abastecimiento.model.TipoArticulo;
-import com.servicios.abastecimiento.model.UnidadMedida;
 import com.servicios.abastecimiento.service.ArticuloService;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "Artículos", description = "Endpoints para la consulta y gestión integral (CRUD) de artículos de abastecimiento lácteo")
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/articulos")
 public class ArticuloController {
 
     private final ArticuloService articuloService;
@@ -31,78 +33,108 @@ public class ArticuloController {
         this.articuloService = articuloService;
     }
 
-    @GetMapping("/articulos")
+    @Operation(summary = "Listar todos los artículos del catálogo de lácteos")
+    @ApiResponse(responseCode = "200", description = "Lista completa de artículos")
+    @GetMapping
     public List<Articulo> listarArticulos() {
         return articuloService.listarArticulos();
     }
 
-    @GetMapping("/articulos/mayor-precio")
+    @Operation(summary = "Obtener el artículo con el mayor precio de venta")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Artículo de mayor precio retornado exitosamente"),
+            @ApiResponse(responseCode = "404", description = "No hay artículos registrados")
+    })
+    @GetMapping("/mayor-precio")
     public ResponseEntity<Articulo> obtenerArticuloMayorPrecio() {
         return articuloService.obtenerArticuloMayorPrecio()
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/articulos/{id}")
-    public ResponseEntity<Articulo> obtenerArticuloPorId(@PathVariable Integer id) {
+    @Operation(summary = "Obtener artículo individual por su ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Artículo encontrado"),
+            @ApiResponse(responseCode = "404", description = "Artículo no encontrado")
+    })
+    @GetMapping("/{id}")
+    public ResponseEntity<Articulo> obtenerArticuloPorId(
+            @Parameter(description = "Identificador único del artículo", example = "1")
+            @PathVariable Integer id) {
         return articuloService.obtenerPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/articulos/buscar")
-    public List<Articulo> buscarArticulos(@RequestParam String termino) {
+    @Operation(summary = "Buscar artículos que contengan el término en su descripción")
+    @ApiResponse(responseCode = "200", description = "Lista de artículos coincidentes")
+    @GetMapping("/buscar")
+    public List<Articulo> buscarArticulos(
+            @Parameter(description = "Palabra clave o término de búsqueda (ej. queso, leche)", example = "queso")
+            @RequestParam String termino) {
         return articuloService.buscarPorDescripcion(termino);
     }
 
-    @GetMapping("/articulos/tipo/{idTipo}")
-    public List<Articulo> listarPorTipo(@PathVariable Integer idTipo) {
+    @Operation(summary = "Listar artículos filtrados por categoría (Tipo de Artículo)")
+    @ApiResponse(responseCode = "200", description = "Artículos de la categoría especificada")
+    @GetMapping("/tipo/{idTipo}")
+    public List<Articulo> listarPorTipo(
+            @Parameter(description = "ID del tipo de artículo", example = "1")
+            @PathVariable Integer idTipo) {
         return articuloService.listarPorTipo(idTipo);
     }
 
-    @GetMapping("/articulos/proveedor/{idProveedor}")
-    public List<Articulo> listarPorProveedor(@PathVariable Integer idProveedor) {
+    @Operation(summary = "Listar artículos filtrados por empresa proveedora")
+    @ApiResponse(responseCode = "200", description = "Artículos suministrados por el proveedor indicado")
+    @GetMapping("/proveedor/{idProveedor}")
+    public List<Articulo> listarPorProveedor(
+            @Parameter(description = "ID del proveedor", example = "1")
+            @PathVariable Integer idProveedor) {
         return articuloService.listarPorProveedor(idProveedor);
     }
 
-    @GetMapping("/tipos")
-    public List<TipoArticulo> listarTipos() {
-        return articuloService.listarTipos();
-    }
+    // --- OPERACIONES C.R.U.D. ---
 
-    @GetMapping("/unidades")
-    public List<UnidadMedida> listarUnidades() {
-        return articuloService.listarUnidades();
-    }
-
-    @GetMapping("/proveedores")
-    public List<Proveedor> listarProveedores() {
-        return articuloService.listarProveedores();
-    }
-
-    // --- ENDPOINTS C.R.U.D. CON VALIDACIÓN ---
-
-    // POST: Crear un nuevo artículo con validación automática
-    @PostMapping("/articulos")
+    @Operation(summary = "Crear un nuevo artículo en el catálogo")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Artículo registrado exitosamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos o entidades foráneas no especificadas"),
+            @ApiResponse(responseCode = "404", description = "Tipo de artículo, unidad de medida o proveedor no encontrado")
+    })
+    @PostMapping
     public ResponseEntity<Articulo> crearArticulo(@Valid @RequestBody Articulo articulo) {
         Articulo nuevoArticulo = articuloService.guardar(articulo);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoArticulo);
     }
 
-    // PUT: Actualizar artículo existente por ID con validación automática
-    @PutMapping("/articulos/{id}")
-    public ResponseEntity<Articulo> actualizarArticulo(@PathVariable Integer id, @Valid @RequestBody Articulo articulo) {
+    @Operation(summary = "Actualizar información de un artículo existente por ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Artículo actualizado exitosamente"),
+            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+            @ApiResponse(responseCode = "404", description = "Artículo o entidades foráneas no encontradas")
+    })
+    @PutMapping("/{id}")
+    public ResponseEntity<Articulo> actualizarArticulo(
+            @Parameter(description = "ID del artículo a actualizar", example = "1")
+            @PathVariable Integer id,
+            @Valid @RequestBody Articulo articulo) {
         return articuloService.actualizar(id, articulo)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // DELETE: Eliminar artículo por ID
-    @DeleteMapping("/articulos/{id}")
-    public ResponseEntity<Void> eliminarArticulo(@PathVariable Integer id) {
+    @Operation(summary = "Eliminar un artículo por ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Artículo eliminado exitosamente"),
+            @ApiResponse(responseCode = "404", description = "Artículo no encontrado")
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarArticulo(
+            @Parameter(description = "ID del artículo a eliminar", example = "1")
+            @PathVariable Integer id) {
         if (articuloService.eliminar(id)) {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();
-    }   
+    }
 }

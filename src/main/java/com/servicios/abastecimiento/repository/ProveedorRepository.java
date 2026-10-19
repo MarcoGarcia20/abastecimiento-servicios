@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface ProveedorRepository extends JpaRepository<Proveedor, Integer> {
     Optional<Proveedor> findByRuc(String ruc);
+    boolean existsByRuc(String ruc);
+    boolean existsByRucAndIdProveedorNot(String ruc, Integer idProveedor);
 }

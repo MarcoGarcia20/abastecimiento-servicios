@@ -183,7 +183,10 @@
         <p class="eyebrow">Sistemas Orientados a Servicios (SOA)</p>
         <div class="header-row">
             <h1>Catálogo de Abastecimiento</h1>
-            <button id="btn-nuevo" class="btn-success" type="button">+ Nuevo Artículo</button>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <a href="/swagger-ui.html" target="_blank" style="text-decoration:none; padding: 10px 14px; border-radius: 10px; background: #0f766e; color: white; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">&#128196; Swagger UI</a>
+                <button id="btn-nuevo" class="btn-success" type="button">+ Nuevo Artículo</button>
+            </div>
         </div>
         <p class="intro">Consulta y gestión (CRUD) de artículos del rubro <strong>Lácteos y Derivados</strong>. Base de datos <code>abastecimiento</code> en PostgreSQL.</p>
         
@@ -444,12 +447,23 @@
                 body: JSON.stringify(payload)
             });
 
-            if (!resp.ok) throw new Error("Error al guardar el artículo");
+            if (!resp.ok) {
+                const errData = await resp.json().catch(() => null);
+                let msg = errData && errData.mensaje ? errData.mensaje : "Error al guardar el artículo.";
+                if (errData && errData.erroresValidacion) {
+                    msg += "\n\nDetalles:";
+                    for (const [campo, detalle] of Object.entries(errData.erroresValidacion)) {
+                        msg += `\n• ${campo}: ${detalle}`;
+                    }
+                }
+                alert(msg);
+                return;
+            }
 
             dialog.close();
             buscarArticulos(input.value.trim());
         } catch (err) {
-            alert("No se pudo guardar el artículo. Revisa la consola o el backend.");
+            alert("No se pudo conectar con el servicio: " + err.message);
         }
     }
 
@@ -460,11 +474,16 @@
 
         try {
             const resp = await fetch(`/api/articulos/${id}`, { method: "DELETE" });
-            if (!resp.ok) throw new Error("Error al eliminar");
+            if (!resp.ok) {
+                const errData = await resp.json().catch(() => null);
+                const msg = errData && errData.mensaje ? errData.mensaje : "Error al eliminar el artículo.";
+                alert(msg);
+                return;
+            }
             
             buscarArticulos(input.value.trim());
         } catch (err) {
-            alert("Error al intentar eliminar el artículo.");
+            alert("Error al intentar conectar con el servicio.");
         }
     }
 
