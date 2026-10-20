@@ -7,6 +7,8 @@ echo ========================================================
 rem 1. Priorizar Java 25 si esta instalado
 if exist "%ProgramFiles%\Java\jdk-25.0.4.1\bin\java.exe" (
     set "JAVA_HOME=%ProgramFiles%\Java\jdk-25.0.4.1"
+) else if exist "%ProgramFiles%\Java\jdk-19\bin\java.exe" (
+    set "JAVA_HOME=%ProgramFiles%\Java\jdk-19"
 ) else if exist "%ProgramFiles%\Java\latest\bin\java.exe" (
     set "JAVA_HOME=%ProgramFiles%\Java\latest"
 )

@@ -1,6 +1,6 @@
 # Servicio de Abastecimiento (Rubro: Lácteos)
 
-API REST y aplicación web para la consulta y gestión de artículos de abastecimiento en el rubro de **Lácteos y Derivados**, desarrollada con **Spring Boot**, **Java 25** y **PostgreSQL** para el curso de **Sistemas Orientados a Servicios (SOA)**.
+API RESTful y aplicación web interactiva para la consulta y gestión integral (**CRUD**) de insumos y artículos de abastecimiento en el rubro de **Lácteos y Derivados**, desarrollada con **Spring Boot**, **Java 17/25** y **PostgreSQL** para el curso de **Sistemas Orientados a Servicios (SOA)** - Universidad Nacional de Piura (UNP).
 
 ---
 
@@ -43,41 +43,26 @@ erDiagram
 ### Tablas del Sistema:
 1. **`tipo_articulo`**: Categorías del rubro (*Leches y Bebidas Lácteas*, *Quesos Madurados y Frescos*, *Yogures y Probióticos*, *Mantequillas y Cremas*).
 2. **`unidad_medida`**: Unidades de despacho (*Litro (L)*, *Mililitro (ml)*, *Kilogramo (kg)*, *Gramo (g)*, *Unidad (und)*).
-3. **`proveedor`**: Empresas proveedoras con su número de RUC (11 dígitos) y Razón Social.
-4. **`articulo`**: Artículos individuales con descripción, precio unitario y sus relaciones hacia las 3 tablas anteriores.
+3. **`proveedor`**: Empresas proveedoras con su número de RUC (11 dígitos numéricos obligatorios) y Razón Social.
+4. **`articulo`**: Artículos individuales con descripción, precio unitario y sus relaciones hacia las 3 tablas maestras anteriores.
 
 ---
 
 ## 💻 Requisitos y Compatibilidad de Versiones
 
 ### 1. Java (JDK)
-* **Versión oficial del proyecto:** **Java 25** (o cualquier versión superior como Java 26, 27).
+* **Versión del proyecto:** Configurado en **Java 17 (LTS)** en `pom.xml`, con total compatibilidad hacia Java 19, 21 y 25.
 * Verifica en tu terminal con:
   ```bash
   java -version
   ```
-
-> [!IMPORTANT]
-> **¿Qué pasa si un integrante tiene Java 21 o Java 17?**
-> * Si intentas compilar directamente con Java 21 o 17, Maven mostrará el error:
->   `Fatal error compiling: error: release version 25 not supported`
-> * **Solución A (Recomendada):** Instalar el JDK 25 para trabajar todos con el mismo estándar del curso.
-> * **Solución B (Inmediata sin instalar nada):** Si no puedes instalar Java 25 en ese momento, abre tu archivo `pom.xml` y cambia temporalmente:
->   ```xml
->   <properties>
->       <java.version>21</java.version> <!-- o 17 -->
->       <maven.compiler.source>21</maven.compiler.source>
->       <maven.compiler.target>21</maven.compiler.target>
->   </properties>
->   ```
->   El código fuente de Java está escrito con estándares compatibles tanto para Java 17, 21 y 25.
 
 ### 2. Apache Maven 3.8+
 * Verifica en tu terminal con:
   ```bash
   mvn -version
   ```
-* Si el comando no se reconoce, agrega la subcarpeta `bin` de tu instalación de Maven a la variable `PATH` del sistema.
+* Si usas Windows, el script `ejecutar.bat` detecta automáticamente Maven tanto en el `PATH` como en instalaciones locales de NetBeans.
 
 ### 3. PostgreSQL (v14 o superior)
 * En ejecución local en el puerto `5432`.
@@ -97,9 +82,6 @@ Tienes **dos alternativas** para inicializar la base de datos:
 
 ### Alternativa 2 (Manual desde pgAdmin con script completo):
 En la raíz de este proyecto tienes el archivo **`database_setup.sql`**, el cual contiene el script SQL completo y ordenado paso a paso (creación de base de datos, creación de tablas con claves foráneas, datos de prueba y ajuste de secuencias seriales). Puedes abrirlo directamente en la herramienta de consultas (*Query Tool*) de pgAdmin y ejecutarlo con `F5`.
-
-> **¿Por qué la instrucción `CREATE DATABASE` no está dentro de `schema.sql`?**
-> Porque Spring Boot se conecta a una base de datos ya existente especificada en el archivo `.env` (`jdbc:postgresql://localhost:5432/abastecimiento`). En PostgreSQL, una conexión activa no puede ejecutar `CREATE DATABASE` sobre sí misma. Por eso, la creación de la base de datos se realiza previamente en pgAdmin.
 
 ---
 
@@ -121,10 +103,8 @@ SERVER_PORT=8080
 
 ### Paso 2: Ejecutar la aplicación
 
-Elige cualquiera de las siguientes alternativas según tu preferencia:
-
 #### Opción A: Script directo en Windows
-Haz doble clic en el archivo **`ejecutar.bat`** (o ejecútalo desde PowerShell/CMD con `.\ejecutar.bat`). El script detectará automáticamente Java 25 y Maven en tu máquina.
+Haz doble clic en el archivo **`ejecutar.bat`** (o ejecútalo desde PowerShell/CMD con `.\ejecutar.bat`).
 
 #### Opción B: Desde la terminal
 Abre la terminal en la carpeta del proyecto y ejecuta:
@@ -132,61 +112,119 @@ Abre la terminal en la carpeta del proyecto y ejecuta:
 mvn spring-boot:run
 ```
 
-#### Opción C: Desde Visual Studio Code / IntelliJ IDEA
-1. Abre la carpeta del proyecto en tu editor.
-2. Navega a `src/main/java/com/servicios/abastecimiento/AbastecimientoApplication.java`.
-3. Haz clic en el botón **Run** / **Iniciar** que aparece sobre el método `main`.
+---
+
+## 📖 Documentación Interactiva OpenAPI / Swagger UI
+
+El proyecto cuenta con documentación viva generada mediante `springdoc-openapi`:
+
+* 👉 **Swagger UI (Interfaz Gráfica):** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+* 👉 **OpenAPI 3 JSON Spec:** [http://localhost:8080/api-docs](http://localhost:8080/api-docs)
 
 ---
 
-## 🌐 Pruebas del Servicio
+## 🌐 Endpoints de la API RESTful
 
-Una vez que en la consola aparezca el mensaje `Started AbastecimientoApplication`:
+Todos los servicios responden en formato estándar **JSON** (`application/json`).
 
-### 1. Interfaz Web (Navegador)
-Abre tu navegador web en:
-👉 **http://localhost:8080**
+### 1. Entidad: Artículos (`/api/articulos`)
 
-Podrás interactuar visualmente con el catálogo, realizar búsquedas de lácteos en tiempo real y filtrar por categorías.
-
----
-
-### 2. Pruebas de API REST (Postman)
-
-Todos los servicios responden en formato estándar **JSON** (`application/json`):
-
-| Operación | Método | URL | Descripción |
+| Método | Endpoint | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- |
-| **Listar todos** | `GET` | `http://localhost:8080/api/articulos` | Devuelve el catálogo completo con categorías, unidades y proveedores. |
-| **Consultar por ID** | `GET` | `http://localhost:8080/api/articulos/1` | Devuelve el artículo con ID 1. (Si no existe, devuelve `404 Not Found`). |
-| **Búsqueda por texto** | `GET` | `http://localhost:8080/api/articulos/buscar?termino=leche` | Busca artículos cuya descripción contenga la palabra clave. |
-| **Filtrar por categoría** | `GET` | `http://localhost:8080/api/articulos/tipo/2` | Filtra por tipo de artículo (ej. 2 = Quesos). |
-| **Filtrar por proveedor** | `GET` | `http://localhost:8080/api/articulos/proveedor/1` | Filtra los artículos provistos por el proveedor 1. |
-| **Listar tipos** | `GET` | `http://localhost:8080/api/tipos` | Lista todas las categorías registradas. |
-| **Listar unidades** | `GET` | `http://localhost:8080/api/unidades` | Lista todas las unidades de medida. |
-| **Listar proveedores** | `GET` | `http://localhost:8080/api/proveedores` | Lista todos los proveedores con su respectivo RUC. |
+| `GET` | `/api/articulos` | Listar catálogo completo de artículos | `200` |
+| `GET` | `/api/articulos/mayor-precio` | Obtener el artículo de mayor valor unitario | `200`, `404` |
+| `GET` | `/api/articulos/{id}` | Consultar artículo individual por ID | `200`, `404` |
+| `GET` | `/api/articulos/buscar?termino=leche` | Búsqueda por texto (insensible a mayúsculas) | `200` |
+| `GET` | `/api/articulos/tipo/{idTipo}` | Filtrar artículos por categoría | `200` |
+| `GET` | `/api/articulos/proveedor/{idProveedor}` | Filtrar artículos por proveedor | `200` |
+| `POST` | `/api/articulos` | Registrar un nuevo artículo con validaciones | `201`, `400`, `404` |
+| `PUT` | `/api/articulos/{id}` | Actualizar un artículo existente por ID | `200`, `400`, `404` |
+| `DELETE` | `/api/articulos/{id}` | Eliminar físicamente un artículo por ID | `204`, `404` |
 
----
-
-### Ejemplo de Respuesta JSON (`GET /api/articulos/1`)
-
+#### Ejemplo de Cuerpo JSON para Crear / Actualizar Artículo (`POST` / `PUT`):
 ```json
 {
-  "idArticulo": 1,
-  "descripcion": "Leche Entera Pasteurizada 1L",
-  "precio": 4.50,
-  "tipoArticulo": {
-    "idTipoArticulo": 1,
-    "descripcion": "Leches y Bebidas Lácteas"
-  },
-  "unidadMedida": {
-    "idUnidadMedida": 1,
-    "descripcion": "Litro (L)"
-  },
-  "proveedor": {
-    "idProveedor": 1,
-    "ruc": "20100010001",
-    "nombre": "Distribuidora Láctea del Norte S.A.C."
+  "descripcion": "Queso Parmesano Rallado 150g",
+  "precio": 12.80,
+  "tipoArticulo": { "idTipoArticulo": 2 },
+  "unidadMedida": { "idUnidadMedida": 4 },
+  "proveedor": { "idProveedor": 1 }
+}
+```
+
+---
+
+### 2. Entidad: Tipos de Artículo (`/api/tipos`)
+
+| Método | Endpoint | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/tipos` | Listar todas las categorías de productos | `200` |
+| `GET` | `/api/tipos/{id}` | Consultar categoría por ID | `200`, `404` |
+| `POST` | `/api/tipos` | Registrar una nueva categoría | `201`, `400` |
+| `PUT` | `/api/tipos/{id}` | Actualizar una categoría existente | `200`, `400`, `404` |
+| `DELETE` | `/api/tipos/{id}` | Eliminar categoría (con control referencial) | `204`, `404`, `409` |
+
+---
+
+### 3. Entidad: Unidades de Medida (`/api/unidades`)
+
+| Método | Endpoint | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/unidades` | Listar todas las unidades de medida | `200` |
+| `GET` | `/api/unidades/{id}` | Consultar unidad de medida por ID | `200`, `404` |
+| `POST` | `/api/unidades` | Registrar una nueva unidad de medida | `201`, `400` |
+| `PUT` | `/api/unidades/{id}` | Actualizar unidad de medida existente | `200`, `400`, `404` |
+| `DELETE` | `/api/unidades/{id}` | Eliminar unidad de medida (con control referencial) | `204`, `404`, `409` |
+
+---
+
+### 4. Entidad: Proveedores (`/api/proveedores`)
+
+| Método | Endpoint | Descripción | Códigos HTTP |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/proveedores` | Listar todas las empresas proveedoras | `200` |
+| `GET` | `/api/proveedores/{id}` | Consultar proveedor por ID | `200`, `404` |
+| `GET` | `/api/proveedores/ruc/{ruc}` | Consultar proveedor por número de RUC (11 dígitos) | `200`, `404` |
+| `POST` | `/api/proveedores` | Registrar un nuevo proveedor con validación de RUC | `201`, `400`, `409` |
+| `PUT` | `/api/proveedores/{id}` | Actualizar datos o razón social del proveedor | `200`, `400`, `404`, `409` |
+| `DELETE` | `/api/proveedores/{id}` | Eliminar proveedor (con control referencial) | `204`, `404`, `409` |
+
+#### Ejemplo de Cuerpo JSON para Proveedor (`POST` / `PUT`):
+```json
+{
+  "ruc": "20555888991",
+  "nombre": "Agroindustrias Lácteas del Valle S.A.C."
+}
+```
+
+---
+
+## 🛡️ Validaciones y Manejador Global de Errores
+
+El proyecto implementa un manejador centralizado con `@RestControllerAdvice` ([`GlobalExceptionHandler`](file:///src/main/java/com/servicios/abastecimiento/exception/GlobalExceptionHandler.java)), garantizando respuestas de error uniformes en formato JSON:
+
+### Reglas de Validación Aplicadas:
+* **`Articulo`**: 
+  * `descripcion`: Obligatoria (`@NotBlank`), máximo 150 caracteres (`@Size`).
+  * `precio`: Obligatorio (`@NotNull`), mayor a cero (`@Positive`).
+  * Relaciones (`tipoArticulo`, `unidadMedida`, `proveedor`): Obligatorias (`@NotNull`).
+* **`Proveedor`**: 
+  * `ruc`: Exactamente 11 dígitos numéricos (`@Pattern(regexp = "^\\d{11}$")`), único en base de datos.
+  * `nombre`: Obligatorio (`@NotBlank`), máximo 150 caracteres.
+* **`TipoArticulo`** y **`UnidadMedida`**: 
+  * `descripcion`: Obligatoria (`@NotBlank`).
+
+### Formato Estándar de Error (`400 Bad Request`):
+```json
+{
+  "timestamp": "2026-10-19 13:20:00",
+  "status": 400,
+  "error": "Bad Request",
+  "mensaje": "Error en las validaciones de los datos enviados",
+  "ruta": "/api/articulos",
+  "erroresValidacion": {
+    "descripcion": "La descripción es obligatoria y no puede estar vacía",
+    "precio": "El precio debe ser un valor positivo mayor a cero"
   }
 }
 ```
@@ -195,23 +233,29 @@ Todos los servicios responden en formato estándar **JSON** (`application/json`)
 
 ## 📁 Estructura del Código Fuente
 
-El proyecto implementa la arquitectura en capas recomendada para servicios REST en Spring Boot:
-
 ```text
 abastecimiento-servicios/
 ├── database_setup.sql                # Script SQL completo para pgAdmin
 ├── ejecutar.bat                      # Lanzador portable para Windows
-├── pom.xml                           # Descriptor de dependencias Maven (Java 25)
-├── README.md                         # Documentación del proyecto
+├── pom.xml                           # Descriptor de dependencias Maven (Java 17/25)
+├── README.md                         # Documentación integral del proyecto
 ├── src/
 │   ├── main/
 │   │   ├── java/com/servicios/abastecimiento/
 │   │   │   ├── AbastecimientoApplication.java    # Entrada principal del microservicio
 │   │   │   ├── config/
-│   │   │   │   └── AbastecimientoDataInitializer # Precarga de catálogo inicial
-│   │   │   ├── controller/
-│   │   │   │   └── ArticuloController            # Endpoints REST (capa de exposición)
-│   │   │   ├── model/                            # Entidades JPA mapeadas a PostgreSQL
+│   │   │   │   ├── AbastecimientoDataInitializer # Precarga de catálogo inicial
+│   │   │   │   └── OpenApiConfig.java            # Configuración Swagger / OpenAPI 3
+│   │   │   ├── controller/                       # Controladores REST con documentación OpenAPI
+│   │   │   │   ├── ArticuloController.java
+│   │   │   │   ├── TipoArticuloController.java
+│   │   │   │   ├── UnidadMedidaController.java
+│   │   │   │   └── ProveedorController.java
+│   │   │   ├── exception/                        # Manejador Global de Errores y DTOs
+│   │   │   │   ├── ErrorResponse.java
+│   │   │   │   ├── GlobalExceptionHandler.java
+│   │   │   │   └── ResourceNotFoundException.java
+│   │   │   ├── model/                            # Entidades JPA con Bean Validation
 │   │   │   │   ├── Articulo.java
 │   │   │   │   ├── TipoArticulo.java
 │   │   │   │   ├── UnidadMedida.java
@@ -221,11 +265,14 @@ abastecimiento-servicios/
 │   │   │   │   ├── TipoArticuloRepository.java
 │   │   │   │   ├── UnidadMedidaRepository.java
 │   │   │   │   └── ProveedorRepository.java
-│   │   │   └── service/                          # Lógica de negocio y filtrados
-│   │   │       └── ArticuloService.java
+│   │   │   └── service/                          # Lógica de negocio y reglas de validación
+│   │   │       ├── ArticuloService.java
+│   │   │       ├── TipoArticuloService.java
+│   │   │       ├── UnidadMedidaService.java
+│   │   │       └── ProveedorService.java
 │   │   └── resources/
 │   │       ├── static/
-│   │       │   └── index.html                    # Frontend cliente para consultas
+│   │       │   └── index.html                    # Frontend cliente SPA con acceso a Swagger
 │   │       ├── application.properties            # Propiedades de Spring y datasource
 │   │       └── schema.sql                        # Definición DDL y datos iniciales
 ```
