@@ -1,515 +1,471 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Servicio de Abastecimiento - Rubro Lácteos</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Vales - Asociación de Facturas</title>
     <style>
         :root {
-            color-scheme: light;
-            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-            color: #1e293b;
-            background: #f1f5f9;
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --success: #16a34a;
+            --success-hover: #15803d;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
         }
-        * { box-sizing: border-box; }
-        body {
-            min-height: 100vh;
+
+        * {
+            box-sizing: border-box;
             margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 30px 16px;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
-        main {
-            width: min(100%, 820px);
-            padding: 36px;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            background: #ffffff;
-            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 2rem 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
         }
-        .eyebrow {
-            margin: 0 0 6px;
-            color: #0284c7;
-            font-size: .82rem;
-            font-weight: 700;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-        }
-        .header-row {
+
+        header {
+            margin-bottom: 2rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 12px;
+            gap: 1rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 1.5rem;
         }
-        h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.2rem); color: #0f172a; }
-        .intro { margin: 0 0 24px; color: #64748b; line-height: 1.5; font-size: 0.95rem; }
-        
-        .search-container {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
+
+        h1 {
+            font-size: 1.8rem;
+            color: var(--text);
         }
-        input, select {
-            padding: 12px 16px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            font: inherit;
+
+        .subtitle {
+            color: var(--text-muted);
             font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .btn-swagger {
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.2s;
+        }
+        .btn-swagger:hover { background: #1d4ed8; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            color: var(--text);
+        }
+
+        input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 0.65rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        input:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 0.65rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: none;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
             width: 100%;
         }
-        input:focus, select:focus {
-            outline: none;
-            border-color: #0284c7;
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
-        }
-        button {
-            padding: 12px 20px;
-            border: 0;
-            border-radius: 10px;
-            background: #0284c7;
-            color: white;
-            font: inherit;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
-        }
-        button:hover { background: #0369a1; }
-        button:disabled { cursor: wait; opacity: .65; }
-        .btn-secondary { background: #e2e8f0; color: #334155; }
-        .btn-secondary:hover { background: #cbd5e1; }
-        .btn-success { background: #16a34a; color: white; }
-        .btn-success:hover { background: #15803d; }
-        .btn-danger { background: #ef4444; color: white; }
-        .btn-danger:hover { background: #dc2626; }
-        .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 8px; }
+        .btn-primary:hover { background: var(--primary-hover); }
 
-        .actions-row {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: var(--success-hover); }
+
+        .btn-danger { background: var(--danger); color: white; padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+        .btn-danger:hover { background: var(--danger-hover); }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
         }
-        #status {
-            min-height: 24px;
-            margin: 12px 0;
-            color: #475569;
+        .btn-secondary:hover { background: #cbd5e1; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
             font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.75rem 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f1f5f9;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-pending { background: #fef3c7; color: #b45309; }
+        .badge-invoiced { background: #dcfce7; color: #15803d; }
+        .badge-auth { background: #e0e7ff; color: #4338ca; }
+        .badge-void { background: #fee2e2; color: #b91c1c; }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+        .tab-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .tab-btn {
+            background: #e2e8f0;
+            color: #475569;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
             font-weight: 500;
         }
-        #results {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-            gap: 16px;
-            margin-top: 14px;
-        }
-        .result-card {
-            padding: 20px;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            background: #f8fafc;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            transition: transform 0.15s, box-shadow 0.15s;
-        }
-        .result-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
-        }
-        .badge {
-            align-self: flex-start;
-            background: #e0f2fe;
-            color: #0369a1;
-            padding: 3px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            margin-bottom: 8px;
-            text-transform: uppercase;
-        }
-        .result-card h2 { margin: 0 0 12px; font-size: 1.15rem; color: #0f172a; }
-        .price-tag { font-size: 1.35rem; font-weight: 800; color: #047857; margin-bottom: 12px; }
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            padding-top: 8px;
-            color: #64748b;
-            font-size: 0.88rem;
-            border-top: 1px solid #e2e8f0;
-        }
-        .detail-row strong { color: #1e293b; text-align: right; }
-        
-        .card-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 14px;
-            padding-top: 12px;
-            border-top: 1px dashed #cbd5e1;
-        }
-
-        /* Modal Styles */
-        dialog {
-            border: none;
-            border-radius: 16px;
-            padding: 28px;
-            width: min(100%, 500px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            background: #ffffff;
-        }
-        dialog::backdrop {
-            background: rgba(15, 23, 42, 0.4);
-            backdrop-filter: blur(2px);
-        }
-        .dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-        .dialog-header h3 { margin: 0; font-size: 1.3rem; color: #0f172a; }
-        .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; color: #475569; margin-bottom: 6px; }
-        .dialog-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-
-        @media (max-width: 580px) {
-            main { padding: 24px 18px; }
-            .search-container { flex-direction: column; }
-            #results { grid-template-columns: 1fr; }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
         }
     </style>
 </head>
 <body>
-<main>
-    <section>
-        <p class="eyebrow">Sistemas Orientados a Servicios (SOA)</p>
-        <div class="header-row">
-            <h1>Catálogo de Abastecimiento</h1>
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <a href="/swagger-ui.html" target="_blank" style="text-decoration:none; padding: 10px 14px; border-radius: 10px; background: #0f766e; color: white; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">&#128196; Swagger UI</a>
-                <button id="btn-nuevo" class="btn-success" type="button">+ Nuevo Artículo</button>
-            </div>
+
+    <header>
+        <div>
+            <h1>⛽ Logística y Vales de Combustible</h1>
+            <p class="subtitle">Servicio SOA: <strong>Asociar Factura Comercial con Vales Atendidos</strong></p>
         </div>
-        <p class="intro">Consulta y gestión (CRUD) de artículos del rubro <strong>Lácteos y Derivados</strong>. Base de datos <code>abastecimiento</code> en PostgreSQL.</p>
-        
-        <form id="search-form">
-            <div class="search-container">
-                <input id="termino" name="termino" type="search" placeholder="Ej. Leche, Queso, Yogurt, Mantequilla..." autocomplete="off">
-                <button id="search-button" type="submit">Buscar</button>
-            </div>
-        </form>
+        <a href="/swagger-ui.html" target="_blank" class="btn-swagger">
+            📖 Documentación Swagger UI
+        </a>
+    </header>
 
-        <div class="actions-row">
-            <button id="btn-todos" class="btn-secondary" type="button">Ver todos los artículos</button>
-            <button id="btn-mayor-precio" class="btn-secondary" type="button">Artículo con mayor precio</button>
+    <div id="alert-msg" class="alert"></div>
+
+    <div class="dashboard-grid">
+        <!-- Formulario Asociar Factura -->
+        <div class="card">
+            <h2>📑 Asociar Factura</h2>
+            <form id="form-asociar">
+                <div class="form-group">
+                    <label for="codigo-factura">N° de Factura Comercial</label>
+                    <input type="number" id="codigo-factura" placeholder="Ej. 1054" required min="1">
+                </div>
+                <div class="form-group">
+                    <label>Vales seleccionados para asociar:</label>
+                    <p id="selected-summary" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                        0 vales seleccionados (Total: S/. 0.00)
+                    </p>
+                </div>
+                <button type="submit" class="btn-primary" id="btn-asociar">
+                    Asociar Vales Seleccionados
+                </button>
+            </form>
         </div>
 
-        <p id="status" role="status" aria-live="polite"></p>
-
-        <section id="results" aria-label="Resultados de artículos"></section>
-    </section>
-</main>
-
-<!-- Modal Formulario (Crear / Editar) -->
-<dialog id="article-dialog">
-    <div class="dialog-header">
-        <h3 id="dialog-title">Nuevo Artículo</h3>
+        <!-- Consulta por Factura -->
+        <div class="card">
+            <h2>🔍 Consultar Vales por Factura</h2>
+            <div class="form-group">
+                <label for="buscar-factura">Número de Factura</label>
+                <div style="display: flex; gap: 0.5rem;">
+                    <input type="number" id="buscar-factura" placeholder="Ej. 888">
+                    <button type="button" class="btn-secondary" id="btn-buscar-factura">Buscar</button>
+                </div>
+            </div>
+            <p id="factura-resumen" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;"></p>
+        </div>
     </div>
-    <form id="article-form">
-        <input type="hidden" id="article-id" name="id">
-        
-        <div class="form-group">
-            <label for="descripcion">Descripción del producto</label>
-            <input type="text" id="descripcion" required placeholder="Ej. Queso Edam 500g">
+
+    <!-- Lista de Vales -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+            <h2>📋 Catálogo de Vales</h2>
+            <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="pendientes">Pendientes de Factura</button>
+                <button class="tab-btn" data-tab="todos">Todos los Vales</button>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label for="precio">Precio (S/)</label>
-            <input type="number" id="precio" step="0.01" min="0" required placeholder="0.00">
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" id="check-all"></th>
+                        <th>Código Vale</th>
+                        <th>Estado</th>
+                        <th>Suministro</th>
+                        <th>Cantidad</th>
+                        <th>Importe Real</th>
+                        <th>Ticket Grifo</th>
+                        <th>N° Factura</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="vales-body">
+                    <tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Cargando vales...</td></tr>
+                </tbody>
+            </table>
         </div>
+    </div>
 
-        <div class="form-group">
-            <label for="tipoArticulo">Categoría (Tipo)</label>
-            <select id="tipoArticulo" required>
-                <option value="">Cargando tipos...</option>
-            </select>
-        </div>
+    <script>
+        let currentTab = "pendientes";
+        let valesData = [];
+        const alertBox = document.getElementById("alert-msg");
+        const valesBody = document.getElementById("vales-body");
+        const checkAll = document.getElementById("check-all");
+        const selectedSummary = document.getElementById("selected-summary");
 
-        <div class="form-group">
-            <label for="unidadMedida">Unidad de Medida</label>
-            <select id="unidadMedida" required>
-                <option value="">Cargando unidades...</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="proveedor">Proveedor</label>
-            <select id="proveedor" required>
-                <option value="">Cargando proveedores...</option>
-            </select>
-        </div>
-
-        <div class="dialog-footer">
-            <button type="button" id="btn-cancelar" class="btn-secondary">Cancelar</button>
-            <button type="submit" id="btn-guardar" class="btn-success">Guardar</button>
-        </div>
-    </form>
-</dialog>
-
-<script>
-    const form = document.querySelector("#search-form");
-    const input = document.querySelector("#termino");
-    const searchButton = document.querySelector("#search-button");
-    const btnTodos = document.querySelector("#btn-todos");
-    const btnMayorPrecio = document.querySelector("#btn-mayor-precio");
-    const btnNuevo = document.querySelector("#btn-nuevo");
-    const status = document.querySelector("#status");
-    const results = document.querySelector("#results");
-
-    // Modal elements
-    const dialog = document.querySelector("#article-dialog");
-    const articleForm = document.querySelector("#article-form");
-    const dialogTitle = document.querySelector("#dialog-title");
-    const btnCancelar = document.querySelector("#btn-cancelar");
-
-    const inputId = document.querySelector("#article-id");
-    const inputDescripcion = document.querySelector("#descripcion");
-    const inputPrecio = document.querySelector("#precio");
-    const selectTipo = document.querySelector("#tipoArticulo");
-    const selectUnidad = document.querySelector("#unidadMedida");
-    const selectProveedor = document.querySelector("#proveedor");
-
-    let tiposList = [];
-    let unidadesList = [];
-    let proveedoresList = [];
-
-    // Cargar listas desplegables para el formulario
-    async function cargarOpcionesSelects() {
-        try {
-            const [respTipos, respUnidades, respProveedores] = await Promise.all([
-                fetch("/api/tipos"),
-                fetch("/api/unidades"),
-                fetch("/api/proveedores")
-            ]);
-
-            tiposList = await respTipos.json();
-            unidadesList = await respUnidades.json();
-            proveedoresList = await respProveedores.json();
-
-            selectTipo.innerHTML = tiposList.map(t => `<option value="${t.idTipoArticulo}">${t.descripcion}</option>`).join("");
-            selectUnidad.innerHTML = unidadesList.map(u => `<option value="${u.idUnidadMedida}">${u.descripcion}</option>`).join("");
-            selectProveedor.innerHTML = proveedoresList.map(p => `<option value="${p.idProveedor}">${p.nombre} (${p.ruc})</option>`).join("");
-        } catch (err) {
-            console.error("Error al cargar selects:", err);
+        function showAlert(msg, isError = false) {
+            alertBox.textContent = msg;
+            alertBox.className = "alert " + (isError ? "alert-error" : "alert-success");
+            alertBox.style.display = "block";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            setTimeout(() => { alertBox.style.display = "none"; }, 5000);
         }
-    }
 
-    function renderArticulos(articulos) {
-        results.replaceChildren();
-        if (!articulos || articulos.length === 0) {
-            status.textContent = "No se encontraron artículos que coincidan con la búsqueda.";
-            return;
-        }
-        status.textContent = articulos.length === 1 
-            ? "Se encontró 1 artículo:" 
-            : `Se encontraron ${articulos.length} artículos:`;
-
-        for (const art of articulos) {
-            const card = document.createElement("article");
-            card.className = "result-card";
-
-            const badge = document.createElement("span");
-            badge.className = "badge";
-            badge.textContent = art.tipoArticulo ? art.tipoArticulo.descripcion : "General";
-            card.append(badge);
-
-            const title = document.createElement("h2");
-            title.textContent = art.descripcion;
-            card.append(title);
-
-            const price = document.createElement("div");
-            price.className = "price-tag";
-            price.textContent = `S/ ${parseFloat(art.precio).toFixed(2)}`;
-            card.append(price);
-
-            const details = [
-                { label: "Unidad", value: art.unidadMedida ? art.unidadMedida.descripcion : "-" },
-                { label: "Proveedor", value: art.proveedor ? art.proveedor.nombre : "-" },
-                { label: "RUC", value: art.proveedor ? art.proveedor.ruc : "-" }
-            ];
-
-            for (const d of details) {
-                const row = document.createElement("div");
-                row.className = "detail-row";
-                const lbl = document.createElement("span");
-                lbl.textContent = d.label;
-                const val = document.createElement("strong");
-                val.textContent = d.value;
-                row.append(lbl, val);
-                card.append(row);
+        async function cargarVales() {
+            try {
+                const url = currentTab === "pendientes" ? "/api/vales/pendientes-factura" : "/api/vales";
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("Error al consultar vales");
+                valesData = await res.json();
+                renderVales(valesData);
+                actualizarResumenSeleccionados();
+            } catch (err) {
+                showAlert(err.message, true);
             }
-
-            // Acciones: Editar y Eliminar
-            const actions = document.createElement("div");
-            actions.className = "card-actions";
-
-            const btnEdit = document.createElement("button");
-            btnEdit.className = "btn-secondary btn-sm";
-            btnEdit.textContent = "Editar";
-            btnEdit.onclick = () => abrirModalEditar(art);
-
-            const btnDelete = document.createElement("button");
-            btnDelete.className = "btn-danger btn-sm";
-            btnDelete.textContent = "Eliminar";
-            btnDelete.onclick = () => eliminarArticulo(art.idArticulo, art.descripcion);
-
-            actions.append(btnEdit, btnDelete);
-            card.append(actions);
-
-            results.append(card);
         }
-    }
 
-    async function buscarArticulos(termino) {
-        searchButton.disabled = true;
-        status.textContent = "Consultando servicio...";
-        results.replaceChildren();
-        try {
-            const url = termino 
-                ? `/api/articulos/buscar?termino=${encodeURIComponent(termino)}` 
-                : `/api/articulos`;
-            const resp = await fetch(url);
-            if (!resp.ok) throw new Error("Error en la consulta");
-            const data = await resp.json();
-            renderArticulos(data);
-        } catch (err) {
-            status.textContent = "Error al conectar con la API de abastecimiento. Verifica que el servidor esté activo.";
-        } finally {
-            searchButton.disabled = false;
-        }
-    }
-
-    async function obtenerMayorPrecio() {
-        searchButton.disabled = true;
-        status.textContent = "Consultando artículo con mayor precio...";
-        results.replaceChildren();
-        try {
-            const resp = await fetch("/api/articulos/mayor-precio");
-            if (resp.status === 404) {
-                renderArticulos([]);
+        function renderVales(vales) {
+            valesBody.innerHTML = "";
+            if (!vales || vales.length === 0) {
+                valesBody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted);">No hay vales para mostrar en este filtro.</td></tr>`;
                 return;
             }
-            if (!resp.ok) throw new Error("Error en la consulta");
-            const data = await resp.json();
-            renderArticulos([data]);
-        } catch (err) {
-            status.textContent = "Error al conectar con la API de abastecimiento. Verifica que el servidor esté activo.";
-        } finally {
-            searchButton.disabled = false;
-        }
-    }
 
-    function abrirModalNuevo() {
-        dialogTitle.textContent = "Nuevo Artículo";
-        inputId.value = "";
-        articleForm.reset();
-        dialog.showModal();
-    }
+            vales.forEach(v => {
+                const tr = document.createElement("tr");
 
-    function abrirModalEditar(art) {
-        dialogTitle.textContent = "Editar Artículo";
-        inputId.value = art.idArticulo;
-        inputDescripcion.value = art.descripcion;
-        inputPrecio.value = art.precio;
-        if (art.tipoArticulo) selectTipo.value = art.tipoArticulo.idTipoArticulo;
-        if (art.unidadMedida) selectUnidad.value = art.unidadMedida.idUnidadMedida;
-        if (art.proveedor) selectProveedor.value = art.proveedor.idProveedor;
-        dialog.showModal();
-    }
+                let badge = "";
+                let selectable = false;
+                if (v.estadoVale === 3 && !v.codigoFactura) {
+                    badge = `<span class="badge badge-pending">3 - Atendido (Sin Factura)</span>`;
+                    selectable = true;
+                } else if (v.estadoVale === 3 && v.codigoFactura) {
+                    badge = `<span class="badge badge-invoiced">3 - Facturado (N° ${v.codigoFactura})</span>`;
+                } else if (v.estadoVale === 1) {
+                    badge = `<span class="badge badge-auth">1 - Autorizado</span>`;
+                } else if (v.estadoVale === 4) {
+                    badge = `<span class="badge badge-void">4 - Anulado</span>`;
+                } else {
+                    badge = `<span class="badge" style="background:#e2e8f0;">0 - Emitido</span>`;
+                }
 
-    async function guardarArticulo(e) {
-        e.preventDefault();
-        const id = inputId.value;
-        const payload = {
-            descripcion: inputDescripcion.value.trim(),
-            precio: parseFloat(inputPrecio.value),
-            tipoArticulo: { idTipoArticulo: parseInt(selectTipo.value) },
-            unidadMedida: { idUnidadMedida: parseInt(selectUnidad.value) },
-            proveedor: { idProveedor: parseInt(selectProveedor.value) }
-        };
+                const checkCell = selectable
+                    ? `<input type="checkbox" class="vale-check" value="${v.codigoVale}" data-importe="${v.importe || 0}">`
+                    : `<input type="checkbox" disabled title="Solo se pueden facturar vales atendidos sin factura previa">`;
 
-        const isEdit = Boolean(id);
-        const url = isEdit ? `/api/articulos/${id}` : "/api/articulos";
-        const method = isEdit ? "PUT" : "POST";
+                const accionCell = v.codigoFactura
+                    ? `<button class="btn-danger" onclick="desasociarFactura('${v.codigoVale}')">Desasociar</button>`
+                    : `-`;
 
-        try {
-            const resp = await fetch(url, {
-                method: method,
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
+                tr.innerHTML = `
+                    <td>${checkCell}</td>
+                    <td><strong>${v.codigoVale}</strong></td>
+                    <td>${badge}</td>
+                    <td>${v.idSuministro || "-"}</td>
+                    <td>${v.cantidadConsumida || v.cantidadEmitida || 0}</td>
+                    <td>S/. ${(v.importe || 0).toFixed(2)}</td>
+                    <td>${v.ticket || "-"}</td>
+                    <td>${v.codigoFactura ? '<strong>N° ' + v.codigoFactura + '</strong>' : '<span style="color:#94a3b8;">Pendiente</span>'}</td>
+                    <td>${accionCell}</td>
+                `;
+                valesBody.appendChild(tr);
             });
 
-            if (!resp.ok) {
-                const errData = await resp.json().catch(() => null);
-                let msg = errData && errData.mensaje ? errData.mensaje : "Error al guardar el artículo.";
-                if (errData && errData.erroresValidacion) {
-                    msg += "\n\nDetalles:";
-                    for (const [campo, detalle] of Object.entries(errData.erroresValidacion)) {
-                        msg += `\n• ${campo}: ${detalle}`;
-                    }
+            document.querySelectorAll(".vale-check").forEach(cb => {
+                cb.addEventListener("change", actualizarResumenSeleccionados);
+            });
+        }
+
+        function actualizarResumenSeleccionados() {
+            const checks = document.querySelectorAll(".vale-check:checked");
+            let total = 0;
+            checks.forEach(cb => { total += parseFloat(cb.dataset.importe || 0); });
+            selectedSummary.textContent = `${checks.length} vales seleccionados (Total: S/. ${total.toFixed(2)})`;
+        }
+
+        checkAll.addEventListener("change", () => {
+            const checks = document.querySelectorAll(".vale-check");
+            checks.forEach(cb => { cb.checked = checkAll.checked; });
+            actualizarResumenSeleccionados();
+        });
+
+        // Evento Asociar Factura
+        document.getElementById("form-asociar").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const codigoFactura = parseInt(document.getElementById("codigo-factura").value);
+            const checks = document.querySelectorAll(".vale-check:checked");
+
+            if (checks.length === 0) {
+                showAlert("Por favor, selecciona al menos un vale de la lista usando las casillas de verificación.", true);
+                return;
+            }
+
+            const codigosVales = Array.from(checks).map(cb => cb.value);
+
+            try {
+                const res = await fetch("/api/vales/asociar-factura", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ codigoFactura, codigosVales })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.mensaje || "Error al asociar la factura");
                 }
-                alert(msg);
+
+                showAlert(data.mensaje, false);
+                document.getElementById("codigo-factura").value = "";
+                checkAll.checked = false;
+                cargarVales();
+            } catch (err) {
+                showAlert(err.message, true);
+            }
+        });
+
+        // Evento Desasociar Factura
+        window.desasociarFactura = async function(codigoVale) {
+            if (!confirm(`¿Estás seguro de desvincular la factura del vale ${codigoVale}?`)) return;
+
+            try {
+                const res = await fetch(`/api/vales/${codigoVale}/factura`, { method: "DELETE" });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.mensaje || "Error al desasociar");
+                showAlert(`Factura desvinculada del vale ${codigoVale} exitosamente`, false);
+                cargarVales();
+            } catch (err) {
+                showAlert(err.message, true);
+            }
+        };
+
+        // Evento Buscar por Factura
+        document.getElementById("btn-buscar-factura").addEventListener("click", async () => {
+            const nro = document.getElementById("buscar-factura").value;
+            const resumen = document.getElementById("factura-resumen");
+            if (!nro) {
+                cargarVales();
+                resumen.textContent = "";
                 return;
             }
 
-            dialog.close();
-            buscarArticulos(input.value.trim());
-        } catch (err) {
-            alert("No se pudo conectar con el servicio: " + err.message);
-        }
-    }
-
-    async function eliminarArticulo(id, descripcion) {
-        if (!confirm(`¿Está seguro de que desea eliminar "${descripcion}"?`)) {
-            return;
-        }
-
-        try {
-            const resp = await fetch(`/api/articulos/${id}`, { method: "DELETE" });
-            if (!resp.ok) {
-                const errData = await resp.json().catch(() => null);
-                const msg = errData && errData.mensaje ? errData.mensaje : "Error al eliminar el artículo.";
-                alert(msg);
-                return;
+            try {
+                const res = await fetch(`/api/vales/factura/${nro}`);
+                const data = await res.json();
+                renderVales(data);
+                const total = data.reduce((acc, v) => acc + (v.importe || 0), 0);
+                resumen.textContent = `Se encontraron ${data.length} vale(s) asociados a la Factura N° ${nro} por un importe total de S/. ${total.toFixed(2)}`;
+            } catch (err) {
+                showAlert("Error al consultar vales por factura", true);
             }
-            
-            buscarArticulos(input.value.trim());
-        } catch (err) {
-            alert("Error al intentar conectar con el servicio.");
-        }
-    }
+        });
 
-    // Event Listeners
-    form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        buscarArticulos(input.value.trim());
-    });
+        // Tabs
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+                e.target.classList.add("active");
+                currentTab = e.target.dataset.tab;
+                checkAll.checked = false;
+                cargarVales();
+            });
+        });
 
-    btnTodos.addEventListener("click", () => {
-        input.value = "";
-        buscarArticulos("");
-    });
-
-    btnMayorPrecio.addEventListener("click", () => {
-        input.value = "";
-        obtenerMayorPrecio();
-    });
-
-    btnNuevo.addEventListener("click", abrirModalNuevo);
-    btnCancelar.addEventListener("click", () => dialog.close());
-    articleForm.addEventListener("submit", guardarArticulo);
-
-    // Carga inicial
-    cargarOpcionesSelects();
-    buscarArticulos("");
-</script>
+        // Carga inicial
+        cargarVales();
+    </script>
 </body>
 </html>

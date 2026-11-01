@@ -51,10 +51,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    // 3. Manejo de argumentos ilegales o reglas de negocio -> 400 Bad Request
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
-            IllegalArgumentException ex, HttpServletRequest request) {
+    // 3. Manejo de reglas de negocio o argumentos inválidos -> 400 Bad Request
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class, BusinessRuleException.class})
+    public ResponseEntity<ErrorResponse> handleBusinessExceptions(
+            RuntimeException ex, HttpServletRequest request) {
 
         ErrorResponse response = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
@@ -75,7 +75,7 @@ public class GlobalExceptionHandler {
         if (ex.getMessage() != null && ex.getMessage().toLowerCase().contains("foreign key")) {
             mensaje = "No se puede eliminar o modificar el registro porque está siendo utilizado por otros elementos relacionados.";
         } else if (ex.getMessage() != null && ex.getMessage().toLowerCase().contains("unique")) {
-            mensaje = "Ya existe un registro con los mismos datos únicos (por ejemplo, RUC duplicado).";
+            mensaje = "Ya existe un registro con los mismos datos únicos en la base de datos.";
         }
 
         ErrorResponse response = new ErrorResponse(

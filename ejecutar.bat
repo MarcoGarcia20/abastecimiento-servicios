@@ -1,7 +1,7 @@
 @echo off
 
 echo ========================================================
-echo    Servicio de Abastecimiento - Rubro Lacteos (Java 25)
+echo    Sistema de Logistica - Vales y Facturas (Java 17/25)
 echo ========================================================
 
 rem 1. Priorizar Java 25 si esta instalado

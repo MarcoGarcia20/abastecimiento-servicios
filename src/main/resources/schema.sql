@@ -1,58 +1,89 @@
--- Creacion de tablas
-CREATE TABLE IF NOT EXISTS tipo_articulo (
-    id_tipo_articulo SERIAL PRIMARY KEY,
-    descripcion VARCHAR(100) NOT NULL
+-- =============================================================================
+-- SISTEMA DE GESTIÓN Y CONTROL DE VALES DE COMBUSTIBLE
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS zonal (
+    id_zona CHAR(2) PRIMARY KEY,
+    nom_zona VARCHAR(100) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS unidad_medida (
-    id_unidad_medida SERIAL PRIMARY KEY,
-    descripcion VARCHAR(50) NOT NULL
+CREATE TABLE IF NOT EXISTS localidad (
+    id_localidad CHAR(2) PRIMARY KEY,
+    nom_localidad VARCHAR(100) NOT NULL,
+    id_zona CHAR(2) NOT NULL REFERENCES zonal(id_zona)
+);
+
+CREATE TABLE IF NOT EXISTS centro_costo (
+    cod_centro_costo VARCHAR(20) PRIMARY KEY,
+    descripcion VARCHAR(150) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS unidad_organizativa (
+    cod_uni_organizativa VARCHAR(15) PRIMARY KEY,
+    unidad_organizativa VARCHAR(150) NOT NULL,
+    estado SMALLINT DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS persona (
+    codigo_persona CHAR(8) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    ap_paterno VARCHAR(100) NOT NULL,
+    ap_materno VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS trabajador (
+    dni CHAR(8) PRIMARY KEY REFERENCES persona(codigo_persona),
+    cod_estado SMALLINT DEFAULT 1,
+    centro_costo VARCHAR(20) NOT NULL REFERENCES centro_costo(cod_centro_costo),
+    cod_uni_organizativa VARCHAR(15) NOT NULL REFERENCES unidad_organizativa(cod_uni_organizativa)
 );
 
 CREATE TABLE IF NOT EXISTS proveedor (
-    id_proveedor SERIAL PRIMARY KEY,
-    ruc VARCHAR(11) NOT NULL UNIQUE,
-    nombre VARCHAR(150) NOT NULL
+    cod_proveedor CHAR(11) PRIMARY KEY,
+    razon_social VARCHAR(150) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS articulo (
-    id_articulo SERIAL PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS logis_contrato_vale (
+    cod_contrato VARCHAR(20) PRIMARY KEY,
+    ruc CHAR(11) NOT NULL REFERENCES proveedor(cod_proveedor),
+    monto_total NUMERIC(14, 2) NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    observacion TEXT,
+    estado SMALLINT DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS logis_unidad_maquinaria (
+    codigo INT PRIMARY KEY,
     descripcion VARCHAR(150) NOT NULL,
-    precio NUMERIC(10, 2) NOT NULL,
-    id_tipo_articulo INTEGER NOT NULL REFERENCES tipo_articulo(id_tipo_articulo),
-    id_unidad_medida INTEGER NOT NULL REFERENCES unidad_medida(id_unidad_medida),
-    id_proveedor INTEGER NOT NULL REFERENCES proveedor(id_proveedor)
+    tipo_vehiculo VARCHAR(50) NOT NULL,
+    placa VARCHAR(10) NOT NULL UNIQUE
 );
 
--- Insercion de datos iniciales del rubro de Lacteos
-INSERT INTO tipo_articulo (id_tipo_articulo, descripcion) VALUES
-(1, 'Leches y Bebidas Lácteas'),
-(2, 'Quesos Madurados y Frescos'),
-(3, 'Yogures y Probióticos'),
-(4, 'Mantequillas y Cremas')
-ON CONFLICT (id_tipo_articulo) DO NOTHING;
-
-INSERT INTO unidad_medida (id_unidad_medida, descripcion) VALUES
-(1, 'Litro (L)'),
-(2, 'Mililitro (ml)'),
-(3, 'Kilogramo (kg)'),
-(4, 'Gramo (g)'),
-(5, 'Unidad (und)')
-ON CONFLICT (id_unidad_medida) DO NOTHING;
-
-INSERT INTO proveedor (id_proveedor, ruc, nombre) VALUES
-(1, '20100010001', 'Distribuidora Láctea del Norte S.A.C.'),
-(2, '20200020002', 'Lácteos y Derivados San Antonio E.I.R.L.'),
-(3, '20300030003', 'Agroindustrias Ganaderas del Sur S.A.')
-ON CONFLICT (id_proveedor) DO NOTHING;
-
-INSERT INTO articulo (id_articulo, descripcion, precio, id_tipo_articulo, id_unidad_medida, id_proveedor) VALUES
-(1, 'Leche Entera Pasteurizada 1L', 4.50, 1, 1, 1),
-(2, 'Leche Evaporada 400g', 3.80, 1, 4, 1),
-(3, 'Queso Fresco Pasteurizado 1kg', 22.00, 2, 3, 2),
-(4, 'Queso Gouda laminado 250g', 12.50, 2, 4, 2),
-(5, 'Yogurt Bebible Fresa 1L', 6.20, 3, 1, 1),
-(6, 'Yogurt Griego Natural 500g', 9.90, 3, 4, 3),
-(7, 'Mantequilla con Sal 200g', 8.00, 4, 4, 3),
-(8, 'Crema de Leche para Repostería 946ml', 14.50, 4, 2, 2)
-ON CONFLICT (id_articulo) DO NOTHING;
+CREATE TABLE IF NOT EXISTS logis_vales (
+    codigo_vale CHAR(10) PRIMARY KEY,
+    cod_zonal CHAR(2) NOT NULL REFERENCES zonal(id_zona),
+    cod_localidad CHAR(2) NOT NULL REFERENCES localidad(id_localidad),
+    cod_proveedor CHAR(11) NOT NULL REFERENCES proveedor(cod_proveedor),
+    nro_contrato VARCHAR(20) NOT NULL REFERENCES logis_contrato_vale(cod_contrato),
+    cod_trabajador CHAR(8) NOT NULL REFERENCES trabajador(dni),
+    fecha_emision TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_suministro VARCHAR(20) NOT NULL,
+    cantidad_emitida NUMERIC(14, 2) NOT NULL,
+    precio NUMERIC(14, 2) NOT NULL,
+    cod_centrocosto VARCHAR(20) NOT NULL REFERENCES centro_costo(cod_centro_costo),
+    codigo_unidad INT NOT NULL REFERENCES logis_unidad_maquinaria(codigo),
+    estado_vale INT NOT NULL DEFAULT 0,
+    observacion TEXT,
+    fecha_consumo TIMESTAMP,
+    cantidad_consumida NUMERIC(14, 2),
+    precio_real NUMERIC(14, 2),
+    importe NUMERIC(14, 2),
+    ticket VARCHAR(20),
+    estado_comprobante BOOLEAN DEFAULT FALSE,
+    usuario CHAR(8),
+    fecha_operacion_autorizacion TIMESTAMP,
+    codigo_factura INT,
+    fecha_anulacion TIMESTAMP,
+    observacion_anulacion TEXT
+);
