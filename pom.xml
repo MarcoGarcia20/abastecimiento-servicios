@@ -14,8 +14,8 @@
     <groupId>com.servicios</groupId>
     <artifactId>abastecimiento-servicios</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>abastecimiento-servicios</name>
-    <description>API de gestión y consulta de abastecimiento con PostgreSQL (Rubro Lácteos)</description>
+    <name>logistica-vales-servicios</name>
+    <description>API RESTful de Control de Vales de Combustible y Liquidacion de Facturas (SOA - UNP)</description>
 
     <properties>
         <java.version>17</java.version>
@@ -45,6 +45,11 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>2.8.5</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
         </dependency>
     </dependencies>
 

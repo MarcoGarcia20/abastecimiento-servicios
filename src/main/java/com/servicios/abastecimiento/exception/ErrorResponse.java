@@ -1,40 +1,66 @@
+
 package com.servicios.abastecimiento.exception;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 import java.util.Map;
 
-@Schema(description = "Estructura estándar de respuesta para errores de la API")
+@Schema(
+        description = "Estructura estándar de respuesta "
+                + "para errores de la API"
+)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ErrorResponse {
 
-    @Schema(description = "Fecha y hora en que ocurrió el error", example = "2026-10-19 13:15:00")
+    @Schema(
+            description = "Fecha y hora del error",
+            example = "2026-11-08 14:30:00"
+    )
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime timestamp;
 
-    @Schema(description = "Código de estado HTTP", example = "400")
+    @Schema(
+            description = "Código de estado HTTP",
+            example = "400"
+    )
     private int status;
 
-    @Schema(description = "Nombre o categoría del error HTTP", example = "Bad Request")
+    @Schema(
+            description = "Categoría del error",
+            example = "Bad Request"
+    )
     private String error;
 
-    @Schema(description = "Mensaje descriptivo del error", example = "Error de validación en los campos enviados")
+    @Schema(
+            description = "Mensaje descriptivo del error"
+    )
     private String mensaje;
 
-    @Schema(description = "Ruta de la petición que generó el error", example = "/api/articulos")
+    @Schema(
+            description = "Ruta de la petición",
+            example = "/api/vales/asociar-factura"
+    )
     private String ruta;
 
-    @Schema(description = "Detalle de errores por campo (cuando aplica validación de entrada)")
+    @Schema(
+            description = "Errores de validación por campo"
+    )
     private Map<String, String> erroresValidacion;
 
     public ErrorResponse() {
         this.timestamp = LocalDateTime.now();
     }
 
-    public ErrorResponse(int status, String error, String mensaje, String ruta) {
+    public ErrorResponse(
+            int status,
+            String error,
+            String mensaje,
+            String ruta) {
+
         this.timestamp = LocalDateTime.now();
         this.status = status;
         this.error = error;
@@ -42,12 +68,14 @@ public class ErrorResponse {
         this.ruta = ruta;
     }
 
-    public ErrorResponse(int status, String error, String mensaje, String ruta, Map<String, String> erroresValidacion) {
-        this.timestamp = LocalDateTime.now();
-        this.status = status;
-        this.error = error;
-        this.mensaje = mensaje;
-        this.ruta = ruta;
+    public ErrorResponse(
+            int status,
+            String error,
+            String mensaje,
+            String ruta,
+            Map<String, String> erroresValidacion) {
+
+        this(status, error, mensaje, ruta);
         this.erroresValidacion = erroresValidacion;
     }
 
@@ -95,7 +123,9 @@ public class ErrorResponse {
         return erroresValidacion;
     }
 
-    public void setErroresValidacion(Map<String, String> erroresValidacion) {
+    public void setErroresValidacion(
+            Map<String, String> erroresValidacion) {
+
         this.erroresValidacion = erroresValidacion;
     }
 }

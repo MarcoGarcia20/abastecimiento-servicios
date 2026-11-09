@@ -1,278 +1,135 @@
-# Servicio de Abastecimiento (Rubro: Lácteos)
+# Sistema de Control de Vales de Combustible (Logística)
+## Servicio SOA: Liquidación Contable y Asociación de Facturas Comerciales
 
-API RESTful y aplicación web interactiva para la consulta y gestión integral (**CRUD**) de insumos y artículos de abastecimiento en el rubro de **Lácteos y Derivados**, desarrollada con **Spring Boot**, **Java 17/25** y **PostgreSQL** para el curso de **Sistemas Orientados a Servicios (SOA)** - Universidad Nacional de Piura (UNP).
+Servicio Web RESTful y aplicación web interactiva para la gestión logística de combustible y liquidación contable (**Asociar Factura con Vales Atendidos**), desarrollado con **Spring Boot**, **Java 17**, **PostgreSQL** y **OpenAPI 3 / Swagger UI** para el curso de **Sistemas Orientados a Servicios (SOA)** - Universidad Nacional de Piura (UNP).
+
+**Módulo SOA:** Liquidación Contable de Vales y Facturas
 
 ---
 
-## 📋 Arquitectura y Modelo de Datos
+## 📋 Arquitectura y Modelo de Datos (`logistica_vales`)
 
-El sistema gestiona el aprovisionamiento de productos lácteos mediante 4 entidades relacionales en la base de datos `abastecimiento`:
+El sistema gestiona el aprovisionamiento de combustible y el control presupuestal para flotas y maquinarias:
 
 ```mermaid
 erDiagram
-    TIPO_ARTICULO ||--o{ ARTICULO : clasifica
-    UNIDAD_MEDIDA ||--o{ ARTICULO : mide
-    PROVEEDOR ||--o{ ARTICULO : suministra
+    PROVEEDOR ||--o{ LOGIS_CONTRATO_VALE : suscribe
+    PROVEEDOR ||--o{ LOGIS_VALES : despacha
+    ZONAL ||--o{ LOCALIDAD : contiene
+    LOCALIDAD ||--o{ LOGIS_VALES : ubica
+    CENTRO_COSTO ||--o{ LOGIS_VALES : financia
+    LOGIS_UNIDAD_MAQUINARIA ||--o{ LOGIS_VALES : consume
+    TRABAJADOR ||--o{ LOGIS_VALES : solicita
+    LOGIS_CONTRATO_VALE ||--o{ LOGIS_VALES : ampara
 
-    TIPO_ARTICULO {
-        int id_tipo_articulo PK
-        string descripcion
-    }
-
-    UNIDAD_MEDIDA {
-        int id_unidad_medida PK
-        string descripcion
-    }
-
-    PROVEEDOR {
-        int id_proveedor PK
-        string ruc UK
-        string nombre
-    }
-
-    ARTICULO {
-        int id_articulo PK
-        string descripcion
+    LOGIS_VALES {
+        char(10) codigo_vale PK
+        char(2) cod_zonal FK
+        char(2) cod_localidad FK
+        char(11) cod_proveedor FK
+        varchar(20) nro_contrato FK
+        char(8) cod_trabajador FK
+        timestamp fecha_emision
+        varchar(20) id_suministro
+        numeric cantidad_emitida
         numeric precio
-        int id_tipo_articulo FK
-        int id_unidad_medida FK
-        int id_proveedor FK
+        varchar(20) cod_centrocosto FK
+        int codigo_unidad FK
+        int estado_vale
+        text observacion
+        timestamp fecha_consumo
+        numeric cantidad_consumida
+        numeric precio_real
+        numeric importe
+        varchar(20) ticket
+        boolean estado_comprobante
+        int codigo_factura
     }
 ```
 
-### Tablas del Sistema:
-1. **`tipo_articulo`**: Categorías del rubro (*Leches y Bebidas Lácteas*, *Quesos Madurados y Frescos*, *Yogures y Probióticos*, *Mantequillas y Cremas*).
-2. **`unidad_medida`**: Unidades de despacho (*Litro (L)*, *Mililitro (ml)*, *Kilogramo (kg)*, *Gramo (g)*, *Unidad (und)*).
-3. **`proveedor`**: Empresas proveedoras con su número de RUC (11 dígitos numéricos obligatorios) y Razón Social.
-4. **`articulo`**: Artículos individuales con descripción, precio unitario y sus relaciones hacia las 3 tablas maestras anteriores.
+---
+
+## 🔄 Ciclo de Vida del Vale (`estado_vale`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> 0_Emitido : 1. Registro inicial
+    0_Emitido --> 1_Autorizado : 2. Aprobación supervisor
+    0_Emitido --> 4_Anulado : Anulación
+    1_Autorizado --> 3_Usado_Atendido : 3. Carga de combustible en grifo
+    1_Autorizado --> 4_Anulado : Anulación
+    3_Usado_Atendido --> Facturado : 4. Asociar Factura Comercial (TU SERVICIO)
+    4_Anulado --> [*]
+    Facturado --> [*]
+```
+
+* **Regla de Negocio Principal:** Solo los vales que están en estado **`3 (Usado/Atendido)`** y con `codigo_factura IS NULL` pueden ser asociados a una factura comercial. Intentar asociar vales emitidos (0), autorizados (1), anulados (4) o ya facturados genera un error `400 Bad Request`.
 
 ---
 
-## 💻 Requisitos y Compatibilidad de Versiones
+## 🚀 Puesta en Marcha
 
-### 1. Java (JDK)
-* **Versión del proyecto:** Configurado en **Java 17 (LTS)** en `pom.xml`, con total compatibilidad hacia Java 19, 21 y 25.
-* Verifica en tu terminal con:
-  ```bash
-  java -version
-  ```
-
-### 2. Apache Maven 3.8+
-* Verifica en tu terminal con:
-  ```bash
-  mvn -version
-  ```
-* Si usas Windows, el script `ejecutar.bat` detecta automáticamente Maven tanto en el `PATH` como en instalaciones locales de NetBeans.
-
-### 3. PostgreSQL (v14 o superior)
-* En ejecución local en el puerto `5432`.
-
----
-
-## 🗄️ Base de Datos en PostgreSQL
-
-Tienes **dos alternativas** para inicializar la base de datos:
-
-### Alternativa 1 (Automática por Spring Boot):
-1. Entra a **pgAdmin** o `psql` y crea únicamente la base de datos:
-   ```sql
-   CREATE DATABASE abastecimiento;
-   ```
-2. Al iniciar la aplicación, Spring Boot leerá el archivo `src/main/resources/schema.sql`, creando automáticamente todas las tablas e insertando los datos iniciales de lácteos si aún no existen.
-
-### Alternativa 2 (Manual desde pgAdmin con script completo):
-En la raíz de este proyecto tienes el archivo **`database_setup.sql`**, el cual contiene el script SQL completo y ordenado paso a paso (creación de base de datos, creación de tablas con claves foráneas, datos de prueba y ajuste de secuencias seriales). Puedes abrirlo directamente en la herramienta de consultas (*Query Tool*) de pgAdmin y ejecutarlo con `F5`.
-
----
-
-## 🚀 Guía de Instalación y Puesta en Marcha
-
-### Paso 1: Configurar las credenciales locales
-En la carpeta raíz del proyecto encontrarás el archivo `.env.example`.
-1. Crea una copia y nómbrala **`.env`** (o edita el `.env` existente).
-2. Coloca la contraseña de tu usuario `postgres`:
-
+### 1. Configurar credenciales en `.env`
+Verifica que tu archivo `.env` apunte a la base de datos `logistica_vales`:
 ```env
-DB_URL=jdbc:postgresql://localhost:5432/abastecimiento
+DB_URL=jdbc:postgresql://localhost:5432/logistica_vales
 DB_USERNAME=postgres
-DB_PASSWORD=tu_contraseña_aqui
+DB_PASSWORD=tu_contraseña
 SERVER_PORT=8080
 ```
 
----
-
-### Paso 2: Ejecutar la aplicación
-
-#### Opción A: Script directo en Windows
-Haz doble clic en el archivo **`ejecutar.bat`** (o ejecútalo desde PowerShell/CMD con `.\ejecutar.bat`).
-
-#### Opción B: Desde la terminal
-Abre la terminal en la carpeta del proyecto y ejecuta:
-```bash
-mvn spring-boot:run
-```
+### 2. Iniciar la aplicación
+* **Windows (Directo):** Ejecuta `.\ejecutar.bat`.
+* **Desde Terminal:** `mvn spring-boot:run`.
 
 ---
 
-## 📖 Documentación Interactiva OpenAPI / Swagger UI
+## 📖 Documentación Interactiva y Web
 
-El proyecto cuenta con documentación viva generada mediante `springdoc-openapi`:
-
-* 👉 **Swagger UI (Interfaz Gráfica):** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+* 👉 **Interfaz Web Interactiva:** [http://localhost:8080](http://localhost:8080)
+* 👉 **Swagger UI (OpenAPI 3):** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
 * 👉 **OpenAPI 3 JSON Spec:** [http://localhost:8080/api-docs](http://localhost:8080/api-docs)
 
 ---
 
-## 🌐 Endpoints de la API RESTful
-
-Todos los servicios responden en formato estándar **JSON** (`application/json`).
-
-### 1. Entidad: Artículos (`/api/articulos`)
+## 🌐 Endpoints del Servicio: Asociar Factura con Vales
 
 | Método | Endpoint | Descripción | Códigos HTTP |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/articulos` | Listar catálogo completo de artículos | `200` |
-| `GET` | `/api/articulos/mayor-precio` | Obtener el artículo de mayor valor unitario | `200`, `404` |
-| `GET` | `/api/articulos/{id}` | Consultar artículo individual por ID | `200`, `404` |
-| `GET` | `/api/articulos/buscar?termino=leche` | Búsqueda por texto (insensible a mayúsculas) | `200` |
-| `GET` | `/api/articulos/tipo/{idTipo}` | Filtrar artículos por categoría | `200` |
-| `GET` | `/api/articulos/proveedor/{idProveedor}` | Filtrar artículos por proveedor | `200` |
-| `POST` | `/api/articulos` | Registrar un nuevo artículo con validaciones | `201`, `400`, `404` |
-| `PUT` | `/api/articulos/{id}` | Actualizar un artículo existente por ID | `200`, `400`, `404` |
-| `DELETE` | `/api/articulos/{id}` | Eliminar físicamente un artículo por ID | `204`, `404` |
+| **`PUT`** | `/api/vales/asociar-factura` | **Asociar factura comercial a lista de vales (Por lote)** | `200`, `400`, `404` |
+| **`PUT`** | `/api/vales/{codigoVale}/factura/{codigoFactura}` | Asociar factura a un único vale individual por ruta | `200`, `400`, `404` |
+| **`DELETE`**| `/api/vales/{codigoVale}/factura` | Desasociar factura de un vale (anula liquidación previa) | `200`, `400`, `404` |
+| **`GET`** | `/api/vales/pendientes-factura` | Listar vales consumidos (estado 3) sin factura | `200` |
+| **`GET`** | `/api/vales/factura/{codigoFactura}` | Listar todos los vales cubiertos por un N° de factura | `200` |
+| **`GET`** | `/api/vales` | Listar catálogo general de vales | `200` |
+| **`GET`** | `/api/vales/{codigoVale}` | Consultar detalle de un vale por código | `200`, `404` |
 
-#### Ejemplo de Cuerpo JSON para Crear / Actualizar Artículo (`POST` / `PUT`):
+---
+
+### Ejemplo de Petición Masiva (`PUT /api/vales/asociar-factura`):
+
+**Body (JSON):**
 ```json
 {
-  "descripcion": "Queso Parmesano Rallado 150g",
-  "precio": 12.80,
-  "tipoArticulo": { "idTipoArticulo": 2 },
-  "unidadMedida": { "idUnidadMedida": 4 },
-  "proveedor": { "idProveedor": 1 }
+  "codigoFactura": 1054,
+  "codigosVales": [
+    "2026110003",
+    "2026110004"
+  ]
 }
 ```
 
----
-
-### 2. Entidad: Tipos de Artículo (`/api/tipos`)
-
-| Método | Endpoint | Descripción | Códigos HTTP |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/tipos` | Listar todas las categorías de productos | `200` |
-| `GET` | `/api/tipos/{id}` | Consultar categoría por ID | `200`, `404` |
-| `POST` | `/api/tipos` | Registrar una nueva categoría | `201`, `400` |
-| `PUT` | `/api/tipos/{id}` | Actualizar una categoría existente | `200`, `400`, `404` |
-| `DELETE` | `/api/tipos/{id}` | Eliminar categoría (con control referencial) | `204`, `404`, `409` |
-
----
-
-### 3. Entidad: Unidades de Medida (`/api/unidades`)
-
-| Método | Endpoint | Descripción | Códigos HTTP |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/unidades` | Listar todas las unidades de medida | `200` |
-| `GET` | `/api/unidades/{id}` | Consultar unidad de medida por ID | `200`, `404` |
-| `POST` | `/api/unidades` | Registrar una nueva unidad de medida | `201`, `400` |
-| `PUT` | `/api/unidades/{id}` | Actualizar unidad de medida existente | `200`, `400`, `404` |
-| `DELETE` | `/api/unidades/{id}` | Eliminar unidad de medida (con control referencial) | `204`, `404`, `409` |
-
----
-
-### 4. Entidad: Proveedores (`/api/proveedores`)
-
-| Método | Endpoint | Descripción | Códigos HTTP |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/proveedores` | Listar todas las empresas proveedoras | `200` |
-| `GET` | `/api/proveedores/{id}` | Consultar proveedor por ID | `200`, `404` |
-| `GET` | `/api/proveedores/ruc/{ruc}` | Consultar proveedor por número de RUC (11 dígitos) | `200`, `404` |
-| `POST` | `/api/proveedores` | Registrar un nuevo proveedor con validación de RUC | `201`, `400`, `409` |
-| `PUT` | `/api/proveedores/{id}` | Actualizar datos o razón social del proveedor | `200`, `400`, `404`, `409` |
-| `DELETE` | `/api/proveedores/{id}` | Eliminar proveedor (con control referencial) | `204`, `404`, `409` |
-
-#### Ejemplo de Cuerpo JSON para Proveedor (`POST` / `PUT`):
+**Respuesta Exitosa (`200 OK`):**
 ```json
 {
-  "ruc": "20555888991",
-  "nombre": "Agroindustrias Lácteas del Valle S.A.C."
+  "mensaje": "Factura N° 1054 asociada exitosamente a 2 vale(s) por un monto total de S/. 1072.50",
+  "codigoFactura": 1054,
+  "cantidadVales": 2,
+  "montoTotalFacturado": 1072.50,
+  "codigosValesAsociados": [
+    "2026110003",
+    "2026110004"
+  ],
+  "vales": [...]
 }
-```
-
----
-
-## 🛡️ Validaciones y Manejador Global de Errores
-
-El proyecto implementa un manejador centralizado con `@RestControllerAdvice` ([`GlobalExceptionHandler`](file:///src/main/java/com/servicios/abastecimiento/exception/GlobalExceptionHandler.java)), garantizando respuestas de error uniformes en formato JSON:
-
-### Reglas de Validación Aplicadas:
-* **`Articulo`**: 
-  * `descripcion`: Obligatoria (`@NotBlank`), máximo 150 caracteres (`@Size`).
-  * `precio`: Obligatorio (`@NotNull`), mayor a cero (`@Positive`).
-  * Relaciones (`tipoArticulo`, `unidadMedida`, `proveedor`): Obligatorias (`@NotNull`).
-* **`Proveedor`**: 
-  * `ruc`: Exactamente 11 dígitos numéricos (`@Pattern(regexp = "^\\d{11}$")`), único en base de datos.
-  * `nombre`: Obligatorio (`@NotBlank`), máximo 150 caracteres.
-* **`TipoArticulo`** y **`UnidadMedida`**: 
-  * `descripcion`: Obligatoria (`@NotBlank`).
-
-### Formato Estándar de Error (`400 Bad Request`):
-```json
-{
-  "timestamp": "2026-10-19 13:20:00",
-  "status": 400,
-  "error": "Bad Request",
-  "mensaje": "Error en las validaciones de los datos enviados",
-  "ruta": "/api/articulos",
-  "erroresValidacion": {
-    "descripcion": "La descripción es obligatoria y no puede estar vacía",
-    "precio": "El precio debe ser un valor positivo mayor a cero"
-  }
-}
-```
-
----
-
-## 📁 Estructura del Código Fuente
-
-```text
-abastecimiento-servicios/
-├── database_setup.sql                # Script SQL completo para pgAdmin
-├── ejecutar.bat                      # Lanzador portable para Windows
-├── pom.xml                           # Descriptor de dependencias Maven (Java 17/25)
-├── README.md                         # Documentación integral del proyecto
-├── src/
-│   ├── main/
-│   │   ├── java/com/servicios/abastecimiento/
-│   │   │   ├── AbastecimientoApplication.java    # Entrada principal del microservicio
-│   │   │   ├── config/
-│   │   │   │   ├── AbastecimientoDataInitializer # Precarga de catálogo inicial
-│   │   │   │   └── OpenApiConfig.java            # Configuración Swagger / OpenAPI 3
-│   │   │   ├── controller/                       # Controladores REST con documentación OpenAPI
-│   │   │   │   ├── ArticuloController.java
-│   │   │   │   ├── TipoArticuloController.java
-│   │   │   │   ├── UnidadMedidaController.java
-│   │   │   │   └── ProveedorController.java
-│   │   │   ├── exception/                        # Manejador Global de Errores y DTOs
-│   │   │   │   ├── ErrorResponse.java
-│   │   │   │   ├── GlobalExceptionHandler.java
-│   │   │   │   └── ResourceNotFoundException.java
-│   │   │   ├── model/                            # Entidades JPA con Bean Validation
-│   │   │   │   ├── Articulo.java
-│   │   │   │   ├── TipoArticulo.java
-│   │   │   │   ├── UnidadMedida.java
-│   │   │   │   └── Proveedor.java
-│   │   │   ├── repository/                       # Interfaces Spring Data JPA
-│   │   │   │   ├── ArticuloRepository.java
-│   │   │   │   ├── TipoArticuloRepository.java
-│   │   │   │   ├── UnidadMedidaRepository.java
-│   │   │   │   └── ProveedorRepository.java
-│   │   │   └── service/                          # Lógica de negocio y reglas de validación
-│   │   │       ├── ArticuloService.java
-│   │   │       ├── TipoArticuloService.java
-│   │   │       ├── UnidadMedidaService.java
-│   │   │       └── ProveedorService.java
-│   │   └── resources/
-│   │       ├── static/
-│   │       │   └── index.html                    # Frontend cliente SPA con acceso a Swagger
-│   │       ├── application.properties            # Propiedades de Spring y datasource
-│   │       └── schema.sql                        # Definición DDL y datos iniciales
 ```

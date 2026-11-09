@@ -1,7 +1,6 @@
 package com.servicios.abastecimiento.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,11 +12,9 @@ public class OpenApiConfig {
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("API RESTful - Gestión de Abastecimiento y Lácteos")
+                        .title("API RESTful - Control de Vales de Combustible y Liquidación de Facturas")
                         .version("1.0.0")
-                        .description("Servicios Web RESTful para el control de inventario de artículos, categorías, unidades de medida y proveedores. Proyecto de Sistemas Orientados a Servicios (SOA).")
-                        .contact(new Contact()
-                                .name("UNIVERSIDAD NACIONAL DE PIURA - UNP")
-                                .email("estudiante@unp.edu.pe")));
+                        .description("Servicio Web RESTful para la gestión logística y liquidación contable: Asociación de Facturas Comerciales con Vales de Suministro de Combustible. " +
+                                "Curso de Sistemas Orientados a Servicios (SOA) - Universidad Nacional de Piura (UNP)."));
     }
 }
