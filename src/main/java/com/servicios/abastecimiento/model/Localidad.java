@@ -1,3 +1,4 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;

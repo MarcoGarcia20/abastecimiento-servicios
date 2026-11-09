@@ -1,38 +1,65 @@
+
 package com.servicios.abastecimiento.dto;
 
 import com.servicios.abastecimiento.model.LogisVales;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-@Schema(description = "Respuesta detallada de la asociación de factura a vales de combustible")
+@Schema(
+        description = "Respuesta detallada de la asociación "
+                + "de una factura comercial a vales de combustible"
+)
 public class AsociarFacturaResponse {
 
-    @Schema(description = "Mensaje informativo del resultado de la operación", example = "Factura N° 1054 asociada exitosamente a 2 vale(s)")
+    @Schema(
+            description = "Mensaje informativo del resultado "
+                    + "de la operación",
+            example = "Factura N° 1054 asociada exitosamente a 2 vales"
+    )
     private String mensaje;
 
-    @Schema(description = "Código de factura asignado", example = "1054")
+    @Schema(
+            description = "Código de la factura asociada",
+            example = "1054"
+    )
     private Integer codigoFactura;
 
-    @Schema(description = "Cantidad de vales asociados a la factura", example = "2")
+    @Schema(
+            description = "Cantidad de vales asociados a la factura",
+            example = "2"
+    )
     private int cantidadVales;
 
-    @Schema(description = "Suma total del importe de los vales facturados", example = "1072.50")
+    @Schema(
+            description = "Suma de los importes de los vales asociados",
+            example = "1072.50"
+    )
     private BigDecimal montoTotalFacturado;
 
-    @Schema(description = "Lista de códigos de vales que fueron asociados")
+    @Schema(
+            description = "Lista de códigos de los vales asociados"
+    )
     private List<String> codigosValesAsociados;
 
-    @Schema(description = "Detalle completo de los vales asociados")
+    @Schema(
+            description = "Detalle completo de los vales asociados"
+    )
     private List<LogisVales> vales;
 
     public AsociarFacturaResponse() {
     }
 
-    public AsociarFacturaResponse(String mensaje, Integer codigoFactura, int cantidadVales,
-                                  BigDecimal montoTotalFacturado, List<String> codigosValesAsociados,
-                                  List<LogisVales> vales) {
+    public AsociarFacturaResponse(
+            String mensaje,
+            Integer codigoFactura,
+            int cantidadVales,
+            BigDecimal montoTotalFacturado,
+            List<String> codigosValesAsociados,
+            List<LogisVales> vales) {
+
         this.mensaje = mensaje;
         this.codigoFactura = codigoFactura;
         this.cantidadVales = cantidadVales;
@@ -69,7 +96,8 @@ public class AsociarFacturaResponse {
         return montoTotalFacturado;
     }
 
-    public void setMontoTotalFacturado(BigDecimal montoTotalFacturado) {
+    public void setMontoTotalFacturado(
+            BigDecimal montoTotalFacturado) {
         this.montoTotalFacturado = montoTotalFacturado;
     }
 
@@ -77,7 +105,8 @@ public class AsociarFacturaResponse {
         return codigosValesAsociados;
     }
 
-    public void setCodigosValesAsociados(List<String> codigosValesAsociados) {
+    public void setCodigosValesAsociados(
+            List<String> codigosValesAsociados) {
         this.codigosValesAsociados = codigosValesAsociados;
     }
 

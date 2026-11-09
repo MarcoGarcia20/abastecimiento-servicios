@@ -1,3 +1,4 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -25,7 +26,7 @@ public class LogisVales {
     @Column(name = "cod_proveedor", length = 11, nullable = false)
     private String codProveedor;
 
-    @Column(name = "nro_contrato", length = 20, nullable = false)
+    @Column(name = "nrocontrato", length = 10)
     private String nroContrato;
 
     @Column(name = "cod_trabajador", length = 8, nullable = false)
@@ -34,28 +35,27 @@ public class LogisVales {
     @Column(name = "fecha_emision", nullable = false)
     private LocalDateTime fechaEmision;
 
-    @Column(name = "id_suministro", length = 20, nullable = false)
+    @Column(name = "id_suministro", length = 15)
     private String idSuministro;
 
-    @Column(name = "cantidad_emitida", precision = 14, scale = 2, nullable = false)
+    @Column(name = "cantidad_emitida", precision = 14, scale = 2)
     private BigDecimal cantidadEmitida;
 
-    @Column(name = "precio", precision = 14, scale = 2, nullable = false)
+    @Column(name = "precio", precision = 14, scale = 2)
     private BigDecimal precio;
 
-    @Column(name = "cod_centrocosto", length = 20, nullable = false)
+    @Column(name = "cod_centrocosto", length = 15)
     private String codCentrocosto;
 
-    @Column(name = "codigo_unidad", nullable = false)
+    @Column(name = "codigo_unidad")
     private Integer codigoUnidad;
 
-    @Column(name = "estado_vale", nullable = false)
-    private Integer estadoVale; // 0: Emitido, 1: Autorizado, 3: Usado/Atendido, 4: Anulado
+    @Column(name = "estado_vale")
+    private Integer estadoVale = 0;
 
     @Column(name = "observacion", columnDefinition = "TEXT")
     private String observacion;
 
-    // Campos del consumo en grifo (Estado 3)
     @Column(name = "fecha_consumo")
     private LocalDateTime fechaConsumo;
 
@@ -68,13 +68,12 @@ public class LogisVales {
     @Column(name = "importe", precision = 14, scale = 2)
     private BigDecimal importe;
 
-    @Column(name = "ticket", length = 20)
+    @Column(name = "ticket", length = 15)
     private String ticket;
 
     @Column(name = "estado_comprobante")
-    private Boolean estadoComprobante;
+    private Boolean estadoComprobante = false;
 
-    // Auditoría y Facturación
     @Column(name = "usuario", length = 8)
     private String usuario;
 
@@ -89,6 +88,9 @@ public class LogisVales {
 
     @Column(name = "observacion_anulacion", columnDefinition = "TEXT")
     private String observacionAnulacion;
+
+    @Column(name = "estado")
+    private Boolean estado = true;
 
     public LogisVales() {
     }
@@ -174,7 +176,7 @@ public class LogisVales {
     }
 
     public String getCodCentrocosto() {
-        return codCentrocosto;
+        return codCentrocosto != null ? codCentrocosto.trim() : null;
     }
 
     public void setCodCentrocosto(String codCentrocosto) {
@@ -265,7 +267,8 @@ public class LogisVales {
         return fechaOperacionAutorizacion;
     }
 
-    public void setFechaOperacionAutorizacion(LocalDateTime fechaOperacionAutorizacion) {
+    public void setFechaOperacionAutorizacion(
+            LocalDateTime fechaOperacionAutorizacion) {
         this.fechaOperacionAutorizacion = fechaOperacionAutorizacion;
     }
 
@@ -291,5 +294,13 @@ public class LogisVales {
 
     public void setObservacionAnulacion(String observacionAnulacion) {
         this.observacionAnulacion = observacionAnulacion;
+    }
+
+    public Boolean getEstado() {
+        return estado;
+    }
+
+    public void setEstado(Boolean estado) {
+        this.estado = estado;
     }
 }

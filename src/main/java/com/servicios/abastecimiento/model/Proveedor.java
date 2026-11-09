@@ -1,3 +1,4 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -11,9 +12,9 @@ public class Proveedor {
 
     @Id
     @Column(name = "cod_proveedor", length = 11, nullable = false)
-    private String codProveedor; // RUC
+    private String codProveedor;
 
-    @Column(name = "razon_social", length = 150, nullable = false)
+    @Column(name = "razon_social", length = 250, nullable = false)
     private String razonSocial;
 
     public Proveedor() {

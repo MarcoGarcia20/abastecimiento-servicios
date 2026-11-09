@@ -1,7 +1,10 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -10,16 +13,17 @@ import jakarta.persistence.Table;
 public class LogisUnidadMaquinaria {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "codigo", nullable = false)
     private Integer codigo;
 
-    @Column(name = "descripcion", length = 150, nullable = false)
+    @Column(name = "descripcion", length = 150)
     private String descripcion;
 
-    @Column(name = "tipo_vehiculo", length = 50, nullable = false)
+    @Column(name = "tipo_vehiculo", length = 100)
     private String tipoVehiculo;
 
-    @Column(name = "placa", length = 10, nullable = false, unique = true)
+    @Column(name = "placa", length = 15)
     private String placa;
 
     public LogisUnidadMaquinaria() {

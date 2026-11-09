@@ -3,3 +3,7 @@ target/
 .idea/
 *.iml
 .vscode/
+
+.env
+.env.properties
+target/

@@ -1,3 +1,4 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -13,13 +14,16 @@ public class Trabajador {
     @Column(name = "dni", length = 8, nullable = false)
     private String dni;
 
-    @Column(name = "cod_estado")
-    private Short codEstado;
+    @Column(name = "codigo_persona", nullable = false)
+    private Integer codigoPersona;
 
-    @Column(name = "centro_costo", length = 20, nullable = false)
+    @Column(name = "cod_estado")
+    private Boolean codEstado = true;
+
+    @Column(name = "centro_costo", length = 15)
     private String centroCosto;
 
-    @Column(name = "cod_uni_organizativa", length = 15, nullable = false)
+    @Column(name = "cod_uni_organizativa", length = 10)
     private String codUniOrganizativa;
 
     public Trabajador() {
@@ -33,16 +37,24 @@ public class Trabajador {
         this.dni = dni;
     }
 
-    public Short getCodEstado() {
+    public Integer getCodigoPersona() {
+        return codigoPersona;
+    }
+
+    public void setCodigoPersona(Integer codigoPersona) {
+        this.codigoPersona = codigoPersona;
+    }
+
+    public Boolean getCodEstado() {
         return codEstado;
     }
 
-    public void setCodEstado(Short codEstado) {
+    public void setCodEstado(Boolean codEstado) {
         this.codEstado = codEstado;
     }
 
     public String getCentroCosto() {
-        return centroCosto;
+        return centroCosto != null ? centroCosto.trim() : null;
     }
 
     public void setCentroCosto(String centroCosto) {
@@ -50,7 +62,9 @@ public class Trabajador {
     }
 
     public String getCodUniOrganizativa() {
-        return codUniOrganizativa;
+        return codUniOrganizativa != null
+                ? codUniOrganizativa.trim()
+                : null;
     }
 
     public void setCodUniOrganizativa(String codUniOrganizativa) {

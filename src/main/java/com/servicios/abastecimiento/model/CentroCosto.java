@@ -1,3 +1,4 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -10,10 +11,10 @@ import jakarta.persistence.Table;
 public class CentroCosto {
 
     @Id
-    @Column(name = "cod_centro_costo", length = 20, nullable = false)
+    @Column(name = "cod_centro_costo", length = 15, nullable = false)
     private String codCentroCosto;
 
-    @Column(name = "descripcion", length = 150, nullable = false)
+    @Column(name = "descripcion", length = 200, nullable = false)
     private String descripcion;
 
     public CentroCosto() {

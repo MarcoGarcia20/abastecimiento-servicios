@@ -1,3 +1,4 @@
+
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -10,20 +11,22 @@ import jakarta.persistence.Table;
 public class UnidadOrganizativa {
 
     @Id
-    @Column(name = "cod_uni_organizativa", length = 15, nullable = false)
+    @Column(name = "cod_uni_organizativa", length = 10, nullable = false)
     private String codUniOrganizativa;
 
     @Column(name = "unidad_organizativa", length = 150, nullable = false)
     private String unidadOrganizativa;
 
     @Column(name = "estado")
-    private Short estado;
+    private Boolean estado = true;
 
     public UnidadOrganizativa() {
     }
 
     public String getCodUniOrganizativa() {
-        return codUniOrganizativa != null ? codUniOrganizativa.trim() : null;
+        return codUniOrganizativa != null
+                ? codUniOrganizativa.trim()
+                : null;
     }
 
     public void setCodUniOrganizativa(String codUniOrganizativa) {
@@ -38,11 +41,11 @@ public class UnidadOrganizativa {
         this.unidadOrganizativa = unidadOrganizativa;
     }
 
-    public Short getEstado() {
+    public Boolean getEstado() {
         return estado;
     }
 
-    public void setEstado(Short estado) {
+    public void setEstado(Boolean estado) {
         this.estado = estado;
     }
 }
