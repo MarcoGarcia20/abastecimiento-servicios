@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.controller;
 
 import com.servicios.abastecimiento.dto.AutorizarValeRequest;
@@ -20,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -27,8 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @Tag(
         name = "Autorización de Vales",
-        description = "Servicio REST para autorizar "
-                + "vales de combustible emitidos"
+        description = "Servicio REST para que un Jefe autorice vales de combustible emitidos por un Chofer"
 )
 public class ValesAutorizacionController {
 
@@ -40,13 +39,9 @@ public class ValesAutorizacionController {
         this.autorizacionService = autorizacionService;
     }
 
-    /**
-     * Autoriza un vale mediante un cuerpo JSON.
-     */
     @Operation(
-            summary = "Autorizar un vale de combustible",
-            description = "Cambia el estado del vale "
-                    + "de 0 (EMITIDO) a 1 (AUTORIZADO)."
+            summary = "Autorizar un vale de combustible (requiere cargo JEFE)",
+            description = "Cambia el estado del vale de 0 (EMITIDO) a 1 (AUTORIZADO). Valida que quien autoriza tenga cargo JEFE y no sea el mismo emisor."
     )
     @ApiResponses({
             @ApiResponse(
@@ -55,11 +50,11 @@ public class ValesAutorizacionController {
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "El vale no cumple las reglas de autorización"
+                    description = "El vale o el autorizador no cumple las reglas de autorización"
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "El vale no existe"
+                    description = "El vale o el trabajador autorizador no existe"
             )
     })
     @PutMapping("/autorizar")
@@ -72,13 +67,9 @@ public class ValesAutorizacionController {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Autoriza un vale directamente por su código.
-     */
     @Operation(
-            summary = "Autorizar vale por código",
-            description = "Autoriza un vale utilizando "
-                    + "su código en la URL."
+            summary = "Autorizar vale por código en la URL",
+            description = "Autoriza un vale utilizando su código en la URL y el DNI del Jefe autorizador."
     )
     @ApiResponses({
             @ApiResponse(
@@ -87,11 +78,11 @@ public class ValesAutorizacionController {
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "El vale no está en estado EMITIDO"
+                    description = "El vale no está en estado EMITIDO o el autorizador no es JEFE"
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Vale no encontrado"
+                    description = "Vale o jefe no encontrado"
             )
     })
     @PutMapping("/{codigoVale}/autorizar")
@@ -99,14 +90,21 @@ public class ValesAutorizacionController {
 
             @Parameter(
                     description = "Código del vale",
-                    example = "2026110002"
+                    example = "2026110001"
             )
             @PathVariable
             @Size(max = 10)
-            String codigoVale) {
+            String codigoVale,
+
+            @Parameter(
+                    description = "DNI del Jefe que autoriza el vale",
+                    example = "40112233"
+            )
+            @RequestParam
+            String dniAutorizador) {
 
         AutorizarValeRequest request =
-                new AutorizarValeRequest(codigoVale);
+                new AutorizarValeRequest(codigoVale, dniAutorizador);
 
         AutorizarValeResponse response =
                 autorizacionService.autorizarVale(request);

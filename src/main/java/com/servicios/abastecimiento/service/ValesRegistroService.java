@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.service;
 
 import com.servicios.abastecimiento.dto.RegistroValeRequest;
@@ -11,6 +10,7 @@ import com.servicios.abastecimiento.model.LogisContratoVale;
 import com.servicios.abastecimiento.model.LogisUnidadMaquinaria;
 import com.servicios.abastecimiento.model.LogisVales;
 import com.servicios.abastecimiento.model.Proveedor;
+import com.servicios.abastecimiento.model.Suministro;
 import com.servicios.abastecimiento.model.Trabajador;
 import com.servicios.abastecimiento.model.Zonal;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
@@ -18,6 +18,7 @@ import com.servicios.abastecimiento.repository.LogisValesRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.validation.Valid;
 
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -25,12 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 
 @Service
 @Validated
 public class ValesRegistroService {
+
+    private static final String CARGO_CHOFER = "CHOFER";
 
     private final LogisValesRepository valesRepository;
     private final EntityManager entityManager;
@@ -56,7 +60,7 @@ public class ValesRegistroService {
             );
         }
 
-        // 1. Normalizar datos recibidos
+        // 1. Normalizar datos recibidos (1 solo grifo y 1 solo combustible por vale)
         String codZonal = limpiar(request.getCodZonal());
         String codLocalidad = limpiar(request.getCodLocalidad());
         String codProveedor = limpiar(request.getCodProveedor());
@@ -65,8 +69,6 @@ public class ValesRegistroService {
         String codCentroCosto = limpiar(request.getCodCentrocosto());
         String nroContrato = limpiar(request.getNroContrato());
 
-        // El documento contempla contratos "S/C".
-        // Como nrocontrato es FK, S/C se almacena como NULL.
         if (nroContrato.isEmpty()
                 || nroContrato.equalsIgnoreCase("S/C")) {
             nroContrato = null;
@@ -124,11 +126,6 @@ public class ValesRegistroService {
                 "Cantidad emitida"
         );
 
-        validarMonto(
-                request.getPrecio(),
-                "Precio"
-        );
-
         // 3. Verificar zonal
         Zonal zonal = entityManager.find(
                 Zonal.class, codZonal
@@ -158,7 +155,7 @@ public class ValesRegistroService {
             );
         }
 
-        // 5. Verificar proveedor
+        // 5. Verificar proveedor (un vale es para un solo grifo)
         Proveedor proveedor = entityManager.find(
                 Proveedor.class, codProveedor
         );
@@ -170,7 +167,7 @@ public class ValesRegistroService {
             );
         }
 
-        // 6. Verificar trabajador
+        // 6. Verificar trabajador y regla de cargo: Solo un Chofer Operativo genera el vale
         Trabajador trabajador = entityManager.find(
                 Trabajador.class, codTrabajador
         );
@@ -189,7 +186,33 @@ public class ValesRegistroService {
             );
         }
 
-        // 7. Verificar centro de costo
+        if (!CARGO_CHOFER.equalsIgnoreCase(trabajador.getCodCargo())) {
+            throw new BusinessRuleException(
+                    "El trabajador con DNI '" + codTrabajador
+                    + "' tiene el cargo '" + trabajador.getCodCargo()
+                    + "'. Regla de negocio: Solo un Chofer Operativo (cargo CHOFER) puede generar un vale."
+            );
+        }
+
+        // 7. Verificar suministro (un vale es para un solo combustible del catálogo)
+        Suministro suministro = entityManager.find(
+                Suministro.class, idSuministro
+        );
+
+        if (suministro == null) {
+            throw new ResourceNotFoundException(
+                    "No existe el suministro de combustible: "
+                    + idSuministro
+            );
+        }
+
+        if (Boolean.FALSE.equals(suministro.getEstado())) {
+            throw new BusinessRuleException(
+                    "El suministro '" + idSuministro + "' se encuentra inactivo."
+            );
+        }
+
+        // 8. Verificar centro de costo
         CentroCosto centroCosto = entityManager.find(
                 CentroCosto.class, codCentroCosto
         );
@@ -201,7 +224,7 @@ public class ValesRegistroService {
             );
         }
 
-        // 8. Verificar unidad móvil
+        // 9. Verificar unidad móvil
         LogisUnidadMaquinaria unidad = entityManager.find(
                 LogisUnidadMaquinaria.class,
                 request.getCodigoUnidad()
@@ -214,7 +237,9 @@ public class ValesRegistroService {
             );
         }
 
-        // 9. Verificar contrato si fue proporcionado
+        // 10. Determinar el precio según el contrato o la lista de precios del suministro
+        BigDecimal precioAplicado;
+
         if (nroContrato != null) {
 
             LogisContratoVale contrato = entityManager.find(
@@ -242,15 +267,53 @@ public class ValesRegistroService {
                         "El contrato se encuentra inactivo."
                 );
             }
+
+            LocalDate hoy = LocalDate.now();
+            if (contrato.getFechaInicio() != null && hoy.isBefore(contrato.getFechaInicio())) {
+                throw new BusinessRuleException(
+                        "El contrato '" + nroContrato + "' aún no inicia su vigencia."
+                );
+            }
+            if (contrato.getFechaFin() != null && hoy.isAfter(contrato.getFechaFin())) {
+                throw new BusinessRuleException(
+                        "El contrato '" + nroContrato + "' se encuentra vencido."
+                );
+            }
+
+            // Obtener el precio pactado en el contrato para este combustible
+            BigDecimal precioContrato = obtenerPrecioContrato(nroContrato, idSuministro);
+
+            if (request.getPrecio() != null
+                    && request.getPrecio().compareTo(precioContrato) != 0) {
+                throw new BusinessRuleException(
+                        "El precio del contrato '" + nroContrato
+                        + "' para el suministro '" + idSuministro
+                        + "' es S/ " + precioContrato
+                        + ". Regla de negocio: El precio se toma del contrato y no puede alterarse manualmente."
+                );
+            }
+
+            precioAplicado = precioContrato;
+
+        } else {
+            // Sin contrato (S/C): se toma de la lista de precios del suministro
+            if (request.getPrecio() != null) {
+                validarMonto(request.getPrecio(), "Precio");
+                precioAplicado = request.getPrecio();
+            } else {
+                precioAplicado = suministro.getPrecioReferencial();
+            }
         }
 
-        // 10. Obtener fecha y correlativo
+        validarMonto(precioAplicado, "Precio");
+
+        // 11. Obtener fecha y correlativo
         LocalDateTime fechaEmision = LocalDateTime.now();
         String codigoVale = generarCodigoVale(
                 YearMonth.from(fechaEmision)
         );
 
-        // 11. Construir el vale
+        // 12. Construir el vale
         LogisVales vale = new LogisVales();
 
         vale.setCodigoVale(codigoVale);
@@ -259,35 +322,38 @@ public class ValesRegistroService {
         vale.setCodProveedor(codProveedor);
         vale.setNroContrato(nroContrato);
         vale.setCodTrabajador(codTrabajador);
+        vale.setUsuario(codTrabajador);
         vale.setFechaEmision(fechaEmision);
         vale.setIdSuministro(idSuministro);
         vale.setCantidadEmitida(
                 request.getCantidadEmitida()
         );
-        vale.setPrecio(request.getPrecio());
+        vale.setPrecio(precioAplicado);
         vale.setCodCentrocosto(codCentroCosto);
         vale.setCodigoUnidad(
                 request.getCodigoUnidad()
         );
         vale.setObservacion(request.getObservacion());
 
-        // Estado inicial del documento: EMITIDO
+        // Estado inicial del documento: EMITIDO (0)
         vale.setEstadoVale(0);
         vale.setEstado(true);
         vale.setEstadoComprobante(false);
 
-        // Todavía no ha sido consumido ni facturado.
+        vale.setUsuarioAutoriza(null);
+        vale.setFechaAutorizacion(null);
         vale.setCodigoFactura(null);
         vale.setFechaConsumo(null);
         vale.setCantidadConsumida(null);
         vale.setPrecioReal(null);
         vale.setImporte(null);
+        vale.setTicket(null);
 
-        // 12. Guardar en PostgreSQL
+        // 13. Guardar en PostgreSQL
         LogisVales guardado =
                 valesRepository.saveAndFlush(vale);
 
-        // 13. Responder al cliente
+        // 14. Responder al cliente
         return new RegistroValeResponse(
                 "Vale registrado correctamente",
                 guardado.getCodigoVale(),
@@ -298,17 +364,39 @@ public class ValesRegistroService {
         );
     }
 
-    /**
-     * Genera AAAAMMCCCC.
-     * El correlativo avanza durante todo el año
-     * y vuelve a comenzar en enero.
-     */
+    private BigDecimal obtenerPrecioContrato(String codContrato, String idSuministro) {
+        try {
+            BigDecimal precio = jdbcTemplate.queryForObject(
+                    """
+                    SELECT precio_contrato
+                    FROM logis_contrato_detalle
+                    WHERE TRIM(cod_contrato) = TRIM(?)
+                      AND TRIM(id_suministro) = TRIM(?)
+                      AND estado IS TRUE
+                    """,
+                    BigDecimal.class,
+                    codContrato,
+                    idSuministro
+            );
+            if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessRuleException(
+                        "El contrato '" + codContrato + "' no tiene un precio válido para el suministro '" + idSuministro + "'."
+                );
+            }
+            return precio;
+        } catch (EmptyResultDataAccessException ex) {
+            throw new BusinessRuleException(
+                    "El contrato '" + codContrato
+                    + "' no incluye el suministro '" + idSuministro
+                    + "' en su lista de precios pactados."
+            );
+        }
+    }
+
     private String generarCodigoVale(YearMonth periodo) {
 
         int anio = periodo.getYear();
 
-        // Bloqueo transaccional exclusivo por año.
-        // Debe ejecutarse dentro de @Transactional.
         jdbcTemplate.execute(
                 (ConnectionCallback<Void>) connection -> {
 
@@ -325,8 +413,6 @@ public class ValesRegistroService {
                 }
         );
 
-        // Busca el mayor correlativo del año,
-        // incluso si pertenece a otro mes.
         Integer ultimo = jdbcTemplate.queryForObject(
                 """
                 SELECT COALESCE(

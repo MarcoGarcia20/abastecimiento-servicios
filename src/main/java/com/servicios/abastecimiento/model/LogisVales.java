@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -35,22 +34,22 @@ public class LogisVales {
     @Column(name = "fecha_emision", nullable = false)
     private LocalDateTime fechaEmision;
 
-    @Column(name = "id_suministro", length = 15)
+    @Column(name = "id_suministro", length = 15, nullable = false)
     private String idSuministro;
 
-    @Column(name = "cantidad_emitida", precision = 14, scale = 2)
+    @Column(name = "cantidad_emitida", precision = 14, scale = 2, nullable = false)
     private BigDecimal cantidadEmitida;
 
-    @Column(name = "precio", precision = 14, scale = 2)
+    @Column(name = "precio", precision = 14, scale = 2, nullable = false)
     private BigDecimal precio;
 
-    @Column(name = "cod_centrocosto", length = 15)
+    @Column(name = "cod_centrocosto", length = 15, nullable = false)
     private String codCentrocosto;
 
-    @Column(name = "codigo_unidad")
+    @Column(name = "codigo_unidad", nullable = false)
     private Integer codigoUnidad;
 
-    @Column(name = "estado_vale")
+    @Column(name = "estado_vale", nullable = false)
     private Integer estadoVale = 0;
 
     @Column(name = "observacion", columnDefinition = "TEXT")
@@ -76,6 +75,12 @@ public class LogisVales {
 
     @Column(name = "usuario", length = 8)
     private String usuario;
+
+    @Column(name = "usuario_autoriza", length = 8)
+    private String usuarioAutoriza;
+
+    @Column(name = "fecha_autorizacion")
+    private LocalDateTime fechaAutorizacion;
 
     @Column(name = "fecha_operacion_autorizacion")
     private LocalDateTime fechaOperacionAutorizacion;
@@ -152,7 +157,7 @@ public class LogisVales {
     }
 
     public String getIdSuministro() {
-        return idSuministro;
+        return idSuministro != null ? idSuministro.trim() : null;
     }
 
     public void setIdSuministro(String idSuministro) {
@@ -240,7 +245,7 @@ public class LogisVales {
     }
 
     public String getTicket() {
-        return ticket;
+        return ticket != null ? ticket.trim() : null;
     }
 
     public void setTicket(String ticket) {
@@ -261,6 +266,22 @@ public class LogisVales {
 
     public void setUsuario(String usuario) {
         this.usuario = usuario;
+    }
+
+    public String getUsuarioAutoriza() {
+        return usuarioAutoriza != null ? usuarioAutoriza.trim() : null;
+    }
+
+    public void setUsuarioAutoriza(String usuarioAutoriza) {
+        this.usuarioAutoriza = usuarioAutoriza;
+    }
+
+    public LocalDateTime getFechaAutorizacion() {
+        return fechaAutorizacion;
+    }
+
+    public void setFechaAutorizacion(LocalDateTime fechaAutorizacion) {
+        this.fechaAutorizacion = fechaAutorizacion;
     }
 
     public LocalDateTime getFechaOperacionAutorizacion() {

@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -6,13 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 @Schema(
-    description = "Solicitud para autorizar un vale de combustible"
+    description = "Solicitud para autorizar un vale de combustible por un Jefe"
 )
 public class AutorizarValeRequest {
 
     @Schema(
         description = "Código del vale que se desea autorizar",
-        example = "2026110002"
+        example = "2026110001"
     )
     @NotBlank(message = "El código del vale es obligatorio")
     @Size(
@@ -21,11 +20,24 @@ public class AutorizarValeRequest {
     )
     private String codigoVale;
 
+    @Schema(
+        description = "DNI del trabajador con cargo JEFE que autoriza el vale (debe ser distinto al chofer emisor)",
+        example = "40112233"
+    )
+    @NotBlank(message = "El DNI del jefe autorizador es obligatorio")
+    @Size(
+        min = 8,
+        max = 8,
+        message = "El DNI del jefe autorizador debe tener 8 dígitos"
+    )
+    private String dniAutorizador;
+
     public AutorizarValeRequest() {
     }
 
-    public AutorizarValeRequest(String codigoVale) {
+    public AutorizarValeRequest(String codigoVale, String dniAutorizador) {
         this.codigoVale = codigoVale;
+        this.dniAutorizador = dniAutorizador;
     }
 
     public String getCodigoVale() {
@@ -34,5 +46,13 @@ public class AutorizarValeRequest {
 
     public void setCodigoVale(String codigoVale) {
         this.codigoVale = codigoVale;
+    }
+
+    public String getDniAutorizador() {
+        return dniAutorizador;
+    }
+
+    public void setDniAutorizador(String dniAutorizador) {
+        this.dniAutorizador = dniAutorizador;
     }
 }

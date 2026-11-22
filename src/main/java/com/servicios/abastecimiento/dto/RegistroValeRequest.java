@@ -1,11 +1,10 @@
-
 package com.servicios.abastecimiento.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
@@ -27,7 +26,7 @@ public class RegistroValeRequest {
     @Size(max = 10)
     private String nroContrato;
 
-    @NotBlank(message = "El DNI del trabajador es obligatorio")
+    @NotBlank(message = "El DNI del trabajador (Chofer Operativo) es obligatorio")
     @Size(min = 8, max = 8)
     private String codTrabajador;
 
@@ -40,9 +39,7 @@ public class RegistroValeRequest {
             message = "La cantidad debe ser mayor que cero")
     private BigDecimal cantidadEmitida;
 
-    @NotNull(message = "El precio es obligatorio")
-    @DecimalMin(value = "0.01",
-            message = "El precio debe ser mayor que cero")
+    // Opcional: El sistema obtiene el precio automáticamente del contrato o de la lista de precios del suministro.
     private BigDecimal precio;
 
     @NotBlank(message = "El centro de costo es obligatorio")

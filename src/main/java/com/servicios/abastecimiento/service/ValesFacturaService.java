@@ -363,7 +363,6 @@ public class ValesFacturaService {
         return switch (estado) {
             case 0 -> "0 - Emitido";
             case 1 -> "1 - Autorizado";
-            case 2 -> "2 - Consumido";
             case 3 -> "3 - Usado";
             case 4 -> "4 - Anulado";
             default -> estado + " - No estándar";

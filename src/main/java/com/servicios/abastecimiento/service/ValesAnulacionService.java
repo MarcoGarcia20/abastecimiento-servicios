@@ -191,7 +191,6 @@ public class ValesAnulacionService {
         return switch (estado) {
             case 0 -> "0 - EMITIDO";
             case 1 -> "1 - AUTORIZADO";
-            case 2 -> "2 - CONSUMIDO";
             case 3 -> "3 - USADO";
             case 4 -> "4 - ANULADO";
             default -> estado + " - NO DEFINIDO";

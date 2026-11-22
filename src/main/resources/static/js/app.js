@@ -30,7 +30,6 @@ export const fecha = (value) =>
 export const estados = {
     0: "Emitido",
     1: "Autorizado",
-    2: "Consumido",
     3: "Usado",
     4: "Anulado"
 };

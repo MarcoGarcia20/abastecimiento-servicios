@@ -259,17 +259,8 @@ function registrar() {
 
         selector("Contrato", "nroContrato", false),
 
-        selector("Trabajador", "codTrabajador"),
-        `
-        <div class="field">
-            <label for="idSuministro">Tipo de suministro <span class="required">*</span></label>
-            <select id="idSuministro" name="idSuministro" required>
-                <option value="">Seleccione un suministro</option>
-                <option value="COMB-001">COMB-001 — Suministro 1</option>
-                <option value="COMB-002">COMB-002 — Suministro 2</option>
-            </select>
-        </div>
-        `,
+        selector("Chofer operativo (Solicitante)", "codTrabajador"),
+        selector("Tipo de suministro (Combustible)", "idSuministro"),
         campo("Galones emitidos", "cantidadEmitida", {
 
             tipo: "number",
@@ -281,7 +272,7 @@ function registrar() {
             placeholder: "10.00"
 
         }),
-        campo("Precio por galón (S/)", "precio", {
+        campo("Precio por galón (S/) — Según Contrato / Lista", "precio", {
 
             tipo: "number",
 
@@ -289,7 +280,7 @@ function registrar() {
 
             step: 0.01,
 
-            placeholder: "18.50"
+            placeholder: "17.80"
 
         }),
         selector("Centro de costo", "codCentrocosto"),
@@ -499,6 +490,51 @@ function registrar() {
         }
 
     }
+    let suministrosActuales = [];
+    let solicitudSuministros = 0;
+    async function cargarSuministrosPorContrato() {
+        const contrato = document.getElementById("nroContrato").value || "S/C";
+        const version = ++solicitudSuministros;
+        const inputPrecio = document.getElementById("precio");
+        deshabilitar("idSuministro", "Cargando suministros...");
+        try {
+            const lista = await consultar(
+                `suministros?contrato=${encodeURIComponent(contrato)}`
+            );
+            if (version !== solicitudSuministros) return;
+            suministrosActuales = Array.isArray(lista) ? lista : [];
+            const selectSum = document.getElementById("idSuministro");
+            selectSum.replaceChildren(new Option("Seleccione un suministro", ""));
+            for (const s of suministrosActuales) {
+                const etiquetaPrecio = s.precio != null ? ` — S/ ${Number(s.precio).toFixed(2)}` : "";
+                selectSum.add(new Option(
+                    `${s.codigo} — ${s.nombre}${etiquetaPrecio}`,
+                    String(s.codigo)
+                ));
+            }
+            selectSum.disabled = false;
+            inputPrecio.readOnly = (contrato !== "S/C" && contrato !== "");
+            actualizarPrecioSuministro();
+        } catch (error) {
+            if (version !== solicitudSuministros) return;
+            deshabilitar("idSuministro", "Error al cargar suministros");
+            estado.textContent = error.message;
+        }
+    }
+
+    function actualizarPrecioSuministro() {
+        const codSum = document.getElementById("idSuministro").value;
+        const contrato = document.getElementById("nroContrato").value || "S/C";
+        const inputPrecio = document.getElementById("precio");
+        const encontrado = suministrosActuales.find(s => String(s.codigo) === String(codSum));
+        if (encontrado && encontrado.precio != null) {
+            inputPrecio.value = Number(encontrado.precio).toFixed(2);
+            inputPrecio.readOnly = (contrato !== "S/C" && contrato !== "");
+        } else if (contrato !== "S/C") {
+            inputPrecio.value = "";
+        }
+    }
+
     let solicitudContrato = 0;
     async function cargarContratos() {
 
@@ -516,6 +552,7 @@ function registrar() {
                 "Primero seleccione un proveedor"
 
             );
+            await cargarSuministrosPorContrato();
 
             return;
 
@@ -536,10 +573,11 @@ function registrar() {
 
                 "Seleccione un contrato",
 
-                [{ codigo: "S/C", nombre: "Sin contrato" }]
+                [{ codigo: "S/C", nombre: "Sin contrato (Lista de precios)" }]
 
             );
-            document.getElementById("nroContrato").value = "S/C";
+            document.getElementById("nroContrato").value = lista.length > 0 ? String(lista[0].codigo) : "S/C";
+            await cargarSuministrosPorContrato();
 
         } catch (error) {
 
@@ -593,7 +631,7 @@ function registrar() {
 
                 consultar("proveedores"),
 
-                consultar("trabajadores"),
+                consultar("trabajadores?cargo=CHOFER"),
 
                 consultar("centros-costo"),
 
@@ -609,6 +647,7 @@ function registrar() {
             cargarOpciones("codCentrocosto", centros);
 
             cargarOpciones("codigoUnidad", unidades);
+            await cargarSuministrosPorContrato();
             deshabilitar(
 
                 "codLocalidad",
@@ -672,6 +711,14 @@ function registrar() {
             actualizarBoton();
 
         });
+    document.getElementById("nroContrato")
+        .addEventListener("change", async () => {
+            await cargarSuministrosPorContrato();
+        });
+    document.getElementById("idSuministro")
+        .addEventListener("change", () => {
+            actualizarPrecioSuministro();
+        });
     activarFormulario("formRegistrar", async datos => {
 
         const respuesta = await api("/registrar", {
@@ -717,7 +764,7 @@ function registrar() {
 
 // --------------------------------------------------
 function autorizar() {
-    descripcion("Selecciona un vale emitido para autorizarlo.");
+    descripcion("Selecciona un vale emitido por un Chofer y el Jefe que lo autoriza.");
     contenido(`
         <div class="grid-2">
             ${panel("Autorizar un vale", `
@@ -726,6 +773,13 @@ function autorizar() {
                         <label for="codigoVale">Código del vale <span class="required">*</span></label>
                         <input id="codigoVale" name="codigoVale" readonly required
                                placeholder="Selecciona un vale de la tabla">
+                    </div>
+                    <div class="field" style="margin-top:14px">
+                        <label for="dniAutorizador">Jefe autorizador <span class="required">*</span></label>
+                        <select id="dniAutorizador" name="dniAutorizador" required>
+                            <option value="">Cargando jefes disponibles...</option>
+                        </select>
+                        <small>Puede haber varios jefes en el sistema, pero solo uno autoriza el vale.</small>
                     </div>
                     <div id="detalleAutorizacion" class="seleccion-detalle" hidden></div>
                     <div class="actions">
@@ -736,8 +790,9 @@ function autorizar() {
                 </form>`, "Servicio 02 — Estado 0 a estado 1")}
             ${panel("Condiciones de autorización", aviso(`
                 <p>Solo se autorizan vales activos en estado <strong>0 — EMITIDO</strong>.</p>
-                <p>La operación cambia el estado a <strong>1 — AUTORIZADO</strong>.</p>
-                <p>Un vale ya autorizado, consumido o anulado no puede autorizarse otra vez.</p>
+                <p>El vale es generado por un <strong>Chofer Operativo</strong> y autorizado por un <strong>Jefe</strong>.</p>
+                <p>Una misma persona <strong>no puede autorizar su propio vale</strong>.</p>
+                <p>Aunque existan varios jefes, <strong>solo un jefe autoriza cada vale</strong> (pasa a <strong>1 — AUTORIZADO</strong>).</p>
             `))}
         </div>
         ${panel("Vales disponibles para autorizar", `
@@ -755,12 +810,36 @@ function autorizar() {
     let seleccionado = null;
     let procesando = false;
 
+    async function cargarJefes() {
+        try {
+            const resp = await fetch("/api/catalogos/trabajadores?cargo=JEFE", {
+                headers: { Accept: "application/json" }
+            });
+            if (!resp.ok) throw new Error("No se pudieron cargar los jefes autorizadores.");
+            const jefes = await resp.json();
+            const sel = el("dniAutorizador");
+            sel.replaceChildren(new Option("Seleccione el Jefe que autoriza", ""));
+            for (const j of jefes) {
+                sel.add(new Option(`${j.nombre} (DNI: ${j.codigo} — ${j.extra || "JEFE"})`, String(j.codigo)));
+            }
+            if (jefes.length > 0) {
+                sel.value = String(jefes[0].codigo);
+            }
+        } catch (err) {
+            avisar(err.message, true);
+        }
+    }
+
+    function actualizarBotonAutorizar() {
+        el("btnAutorizar").disabled = procesando || !seleccionado || !el("dniAutorizador").value;
+    }
+
     function limpiar() {
         seleccionado = null;
         el("codigoVale").value = "";
         el("detalleAutorizacion").hidden = true;
         el("detalleAutorizacion").replaceChildren();
-        el("btnAutorizar").disabled = true;
+        actualizarBotonAutorizar();
     }
 
     function avisar(texto, error = false) {
@@ -779,12 +858,13 @@ function autorizar() {
         detalle.innerHTML = `
             <strong>Vale seleccionado: ${escapeHTML(codigo)}</strong>
             <div class="seleccion-datos">
+                <div><span>Chofer emisor (DNI)</span><strong>${escapeHTML(vale.codTrabajador)}</strong></div>
                 <div><span>Proveedor</span><strong>${escapeHTML(vale.codProveedor)}</strong></div>
                 <div><span>Galones emitidos</span><strong>${numero(vale.cantidadEmitida)}</strong></div>
-                <div><span>Precio previsto</span><strong>${moneda(vale.precio)}</strong></div>
+                <div><span>Precio contrato/lista</span><strong>${moneda(vale.precio)}</strong></div>
                 <div><span>Estado</span><strong>EMITIDO</strong></div>
             </div>`;
-        el("btnAutorizar").disabled = false;
+        actualizarBotonAutorizar();
         el("resultado").className = "result";
         el("formAutorizar").scrollIntoView({behavior: "smooth", block: "start"});
     }
@@ -795,6 +875,7 @@ function autorizar() {
             <tr>
                 <td><strong>${escapeHTML(vale.codigoVale)}</strong></td>
                 <td>${estadoHTML(vale.estadoVale)}</td>
+                <td>${escapeHTML(vale.codTrabajador)}</td>
                 <td>${escapeHTML(vale.codProveedor)}</td>
                 <td>${numero(vale.cantidadEmitida)}</td>
                 <td>${moneda(vale.precio)}</td>
@@ -802,7 +883,7 @@ function autorizar() {
                     data-codigo="${escapeHTML(vale.codigoVale)}">Seleccionar</button></td>
             </tr>`).join("");
         el("tablaEmitidos").innerHTML = tabla(
-            ["Código", "Estado", "Proveedor", "Galones", "Precio", "Acción"], filas
+            ["Código", "Estado", "Chofer (DNI)", "Proveedor", "Galones", "Precio", "Acción"], filas
         );
     }
 
@@ -829,6 +910,7 @@ function autorizar() {
         const boton = event.target.closest(".seleccionar-emitido");
         if (boton) seleccionar(boton.dataset.codigo);
     });
+    el("dniAutorizador").addEventListener("change", actualizarBotonAutorizar);
     el("actualizarEmitidos").addEventListener("click", cargar);
     el("btnLimpiarAutorizacion").addEventListener("click", () => {
         limpiar();
@@ -837,14 +919,16 @@ function autorizar() {
 
     el("formAutorizar").addEventListener("submit", async event => {
         event.preventDefault();
-        if (procesando || !seleccionado) return;
+        const dniAutorizador = el("dniAutorizador").value;
+        if (procesando || !seleccionado || !dniAutorizador) return;
         const codigo = seleccionado;
-        if (!await confirmarAccion({ titulo: "Autorizar vale", mensaje: `¿Deseas autorizar el vale ${codigo}?`, detalle: "El vale pasará del estado Emitido a Autorizado.", confirmar: "Sí, autorizar", tipo: "info" })) return;
+        if (!await confirmarAccion({ titulo: "Autorizar vale", mensaje: `¿Deseas autorizar el vale ${codigo} como Jefe DNI ${dniAutorizador}?`, detalle: "El vale pasará del estado Emitido a Autorizado y quedará sellado por este Jefe.", confirmar: "Sí, autorizar", tipo: "info" })) return;
         procesando = true;
-        el("btnAutorizar").disabled = true;
+        actualizarBotonAutorizar();
         try {
             const respuesta = await api("/autorizar", {
-                method: "PUT", body: JSON.stringify({codigoVale: codigo})
+                method: "PUT",
+                body: JSON.stringify({ codigoVale: codigo, dniAutorizador })
             });
             limpiar();
             await cargar();
@@ -856,10 +940,11 @@ function autorizar() {
             await cargar();
         } finally {
             procesando = false;
-            el("btnAutorizar").disabled = !seleccionado;
+            actualizarBotonAutorizar();
         }
     });
 
+    cargarJefes();
     cargar();
 }
 
@@ -869,7 +954,7 @@ function autorizar() {
 
 // --------------------------------------------------
 function atencion() {
-    descripcion("Selecciona un vale autorizado y registra su consumo real.");
+    descripcion("Selecciona un vale autorizado y registra su consumo real (el ticket lo genera el sistema).");
     contenido(`
         <div class="grid-2">
             ${panel("Registrar consumo real", `
@@ -887,21 +972,21 @@ function atencion() {
                                    min="0.01" step="0.01" placeholder="0.00" required>
                         </div>
                         <div class="field">
-                            <label for="precioReal">Precio real por galón (S/) <span class="required">*</span></label>
+                            <label for="precioReal">Precio por galón (S/) <span class="required">*</span></label>
                             <input type="number" id="precioReal" name="precioReal"
-                                   min="0.01" step="0.01" placeholder="0.00" required>
+                                   min="0.01" step="0.01" placeholder="0.00" readonly required>
                         </div>
                         <div class="field full">
-                            <label for="ticket">Ticket del grifo</label>
-                            <input id="ticket" name="ticket" type="text" maxlength="15"
-                                   placeholder="Número del comprobante">
-                            <small>Escribe el ticket real entregado por el grifo.</small>
+                            <label for="ticketInfo">Ticket del sistema</label>
+                            <input id="ticketInfo" type="text" readonly
+                                   value="Autogenerado por el sistema al guardar (TCK-AAAA-NNNNN)">
+                            <small>El número de ticket es generado automáticamente por el sistema.</small>
                         </div>
                     </div>
                     <div class="factura-resumen">
-                        <div><span>Galones emitidos</span><strong id="galonesAutorizados">0.00</strong></div>
-                        <div><span>Galones no consumidos</span><strong id="diferenciaGalones">0.00</strong></div>
-                        <div class="factura-total"><span>Importe estimado de atención</span>
+                        <div><span>Galones autorizados</span><strong id="galonesAutorizados">0.00</strong></div>
+                        <div><span>Galones no usados (se cierran)</span><strong id="diferenciaGalones">0.00</strong></div>
+                        <div class="factura-total"><span>Importe total de atención</span>
                              <strong id="importeAtencion">S/ 0.00</strong></div>
                     </div>
                     <div class="actions">
@@ -914,10 +999,10 @@ function atencion() {
                 </form>`, "Servicio 03 — Atención del combustible")}
             ${panel("Reglas de atención", aviso(`
                 <p>El vale debe estar en estado <strong>1 — AUTORIZADO</strong>.</p>
-                <p>Los galones consumidos no pueden superar la cantidad emitida.</p>
-                <p>El importe corresponde a galones consumidos × precio real.</p>
-                <p>El ticket se registra según el comprobante del grifo.</p>
-                <p>Al guardar, el vale pasa al estado <strong>3 — USADO</strong>.</p>
+                <p><strong>No se puede usar más de lo autorizado</strong> (máximo la cantidad emitida).</p>
+                <p>Si un vale es de 20 galones y solo se usan 15, <strong>ahí se cierra definitivamente</strong> en estado <strong>3 — USADO</strong>.</p>
+                <p><strong>El número de ticket lo genera automáticamente el sistema.</strong></p>
+                <p>El precio proviene del contrato pactado o de la lista de precios.</p>
             `))}
         </div>
         ${panel("Vales autorizados", `
@@ -945,6 +1030,7 @@ function atencion() {
         seleccionado = null;
         el("formAtencion").reset();
         el("codigoVale").value = "";
+        el("ticketInfo").value = "Autogenerado por el sistema al guardar (TCK-AAAA-NNNNN)";
         el("detalleValeAtencion").hidden = true;
         el("detalleValeAtencion").replaceChildren();
         el("galonesAutorizados").textContent = "0.00";
@@ -963,7 +1049,7 @@ function atencion() {
         const tienePrecio = precioTexto.trim() !== "";
         el("galonesAutorizados").textContent = numero(limite);
         el("diferenciaGalones").textContent = numero(
-            seleccionado && tieneCantidad ? limite - cantidad : limite
+            seleccionado && tieneCantidad ? Math.max(0, limite - cantidad) : limite
         );
         el("importeAtencion").textContent = moneda(
             tieneCantidad && tienePrecio && Number.isFinite(cantidad * precio)
@@ -982,18 +1068,19 @@ function atencion() {
         seleccionado = vale;
         el("codigoVale").value = codigo;
         el("cantidadConsumida").value = "";
+        el("cantidadConsumida").max = Number(vale.cantidadEmitida || 0).toFixed(2);
         el("precioReal").value = vale.precio != null
             ? Number(vale.precio).toFixed(2) : "";
-        el("ticket").value = "";
+        el("precioReal").readOnly = Boolean(vale.nroContrato);
         const detalle = el("detalleValeAtencion");
         detalle.hidden = false;
         detalle.innerHTML = `
             <strong>Vale autorizado: ${escapeHTML(codigo)}</strong>
             <div class="seleccion-datos">
                 <div><span>Proveedor</span><strong>${escapeHTML(vale.codProveedor)}</strong></div>
-                <div><span>Unidad móvil</span><strong>${escapeHTML(vale.codigoUnidad)}</strong></div>
+                <div><span>Contrato</span><strong>${escapeHTML(vale.nroContrato || "S/C")}</strong></div>
                 <div><span>Suministro</span><strong>${escapeHTML(vale.idSuministro)}</strong></div>
-                <div><span>Estado</span><strong>AUTORIZADO</strong></div>
+                <div><span>Jefe Autorizador</span><strong>${escapeHTML(vale.usuarioAutoriza || "Registrado")}</strong></div>
             </div>`;
         el("resultado").className = "result";
         calcular();
@@ -1006,6 +1093,7 @@ function atencion() {
             <tr>
                 <td><strong>${escapeHTML(vale.codigoVale)}</strong></td>
                 <td>${escapeHTML(vale.codProveedor)}</td>
+                <td>${escapeHTML(vale.nroContrato || "S/C")}</td>
                 <td>${numero(vale.cantidadEmitida)}</td>
                 <td>${moneda(vale.precio)}</td>
                 <td>${estadoHTML(vale.estadoVale)}</td>
@@ -1013,7 +1101,7 @@ function atencion() {
                     data-codigo="${escapeHTML(vale.codigoVale)}">Seleccionar</button></td>
             </tr>`).join("");
         el("tablaAutorizados").innerHTML = tabla(
-            ["Código", "Proveedor", "Galones emitidos", "Precio", "Estado", "Acción"], filas
+            ["Código", "Proveedor", "Contrato", "Galones autorizados", "Precio", "Estado", "Acción"], filas
         );
     }
 
@@ -1056,8 +1144,7 @@ function atencion() {
         const codigo = seleccionado.codigoVale;
         const cantidadConsumida = Number(el("cantidadConsumida").value);
         const precioReal = Number(el("precioReal").value);
-        const ticket = el("ticket").value.trim();
-        if (!await confirmarAccion({ titulo: "Registrar atención", mensaje: `¿Confirmas la atención del vale ${codigo}?`, detalle: `Galones: ${numero(cantidadConsumida)} | Precio real: ${moneda(precioReal)} | Total: ${moneda(cantidadConsumida * precioReal)}`, confirmar: "Registrar atención", tipo: "info" })) return;
+        if (!await confirmarAccion({ titulo: "Registrar atención", mensaje: `¿Confirmas la atención y cierre del vale ${codigo}?`, detalle: `Galones consumidos: ${numero(cantidadConsumida)} de ${numero(seleccionado.cantidadEmitida)} | Precio: ${moneda(precioReal)} | Total: ${moneda(cantidadConsumida * precioReal)}`, confirmar: "Registrar atención", tipo: "info" })) return;
         procesando = true;
         calcular();
         try {
@@ -1066,8 +1153,7 @@ function atencion() {
                 body: JSON.stringify({
                     codigoVale: codigo,
                     cantidadConsumida,
-                    precioReal,
-                    ticket: ticket || null
+                    precioReal
                 })
             });
             limpiar();

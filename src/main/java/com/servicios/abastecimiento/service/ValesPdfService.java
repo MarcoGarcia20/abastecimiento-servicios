@@ -201,8 +201,22 @@ public class ValesPdfService {
 
                 y = fila(
                         contenido,
-                        "Trabajador (DNI):",
+                        "Chofer solicitante (DNI):",
                         texto(vale.getCodTrabajador()),
+                        y
+                );
+
+                y = fila(
+                        contenido,
+                        "Jefe autorizador (DNI):",
+                        texto(vale.getUsuarioAutoriza()),
+                        y
+                );
+
+                y = fila(
+                        contenido,
+                        "Fecha de autorizacion:",
+                        fecha(vale.getFechaAutorizacion()),
                         y
                 );
 
@@ -568,7 +582,6 @@ public class ValesPdfService {
         return switch (estado) {
             case 0 -> "0 - EMITIDO";
             case 1 -> "1 - AUTORIZADO";
-            case 2 -> "2 - CONSUMIDO";
             case 3 -> "3 - USADO";
             case 4 -> "4 - ANULADO";
             default -> estado + " - NO DEFINIDO";

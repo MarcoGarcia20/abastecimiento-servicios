@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.service;
 
 import com.servicios.abastecimiento.dto.RegistrarAtencionRequest;
@@ -6,14 +5,20 @@ import com.servicios.abastecimiento.dto.RegistrarAtencionResponse;
 import com.servicios.abastecimiento.exception.BusinessRuleException;
 import com.servicios.abastecimiento.exception.ResourceNotFoundException;
 import com.servicios.abastecimiento.model.LogisVales;
+import com.servicios.abastecimiento.model.Suministro;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
 
+import jakarta.persistence.EntityManager;
+
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 
 @Service
 public class ValesAtencionService {
@@ -22,11 +27,17 @@ public class ValesAtencionService {
     private static final int ESTADO_USADO = 3;
 
     private final LogisValesRepository valesRepository;
+    private final JdbcTemplate jdbcTemplate;
+    private final EntityManager entityManager;
 
     public ValesAtencionService(
-            LogisValesRepository valesRepository) {
+            LogisValesRepository valesRepository,
+            JdbcTemplate jdbcTemplate,
+            EntityManager entityManager) {
 
         this.valesRepository = valesRepository;
+        this.jdbcTemplate = jdbcTemplate;
+        this.entityManager = entityManager;
     }
 
     /**
@@ -34,14 +45,11 @@ public class ValesAtencionService {
      *
      * Reglas:
      * - Debe existir y estar activo.
-     * - Debe encontrarse en estado 1.
-     * - No debe tener factura asignada.
-     * - La cantidad consumida debe ser positiva.
-     * - No se puede superar la cantidad emitida.
-     * - El precio real debe ser positivo.
-     * - Se calcula automáticamente el importe.
-     * - Se registran las fechas de atención.
-     * - El estado cambia de 1 a 3.
+     * - Debe encontrarse en estado 1 (AUTORIZADO).
+     * - No se puede superar la cantidad emitida (autorizada).
+     * - Si consume menos de lo autorizado (ej. 15 de 20 galones), ahí se cierra en estado 3 (USADO).
+     * - El número de ticket lo genera automáticamente el sistema.
+     * - Si tiene contrato, el precio se toma del contrato; si no, de la lista de precios del suministro.
      */
     @Transactional
     public RegistrarAtencionResponse registrarAtencion(
@@ -81,13 +89,13 @@ public class ValesAtencionService {
 
         Integer estadoAnterior = vale.getEstadoVale();
 
-        // 4. Impedir atención repetida
+        // 4. Impedir atención repetida (si consumió 15 de 20, el vale ya quedó cerrado en estado 3)
         if (Integer.valueOf(ESTADO_USADO)
                 .equals(estadoAnterior)) {
 
             throw new BusinessRuleException(
                     "El vale '" + codigo
-                    + "' ya fue atendido anteriormente."
+                    + "' ya fue atendido y cerrado anteriormente (Estado 3: USADO). No quedan galones disponibles para otra atención."
             );
         }
 
@@ -110,7 +118,7 @@ public class ValesAtencionService {
             );
         }
 
-        // 7. Validar cantidad de consumo
+        // 7. Validar cantidad de consumo (No se puede usar más de lo autorizado)
         BigDecimal cantidadEmitida = vale.getCantidadEmitida();
         BigDecimal cantidadConsumida =
                 request.getCantidadConsumida();
@@ -131,15 +139,36 @@ public class ValesAtencionService {
 
         if (cantidadConsumida.compareTo(cantidadEmitida) > 0) {
             throw new BusinessRuleException(
-                    "La cantidad consumida ("
+                    "No se puede usar más de lo autorizado. La cantidad consumida ("
                     + cantidadConsumida
-                    + ") no puede superar la cantidad emitida ("
-                    + cantidadEmitida + ")."
+                    + " gal) supera la cantidad autorizada en el vale ("
+                    + cantidadEmitida + " gal)."
             );
         }
 
-        // 8. Validar precio real
-        BigDecimal precioReal = request.getPrecioReal();
+        // 8. Resolver y validar precio real (del contrato o lista de precios)
+        BigDecimal precioReal;
+
+        if (vale.getNroContrato() != null && !vale.getNroContrato().isBlank()) {
+            BigDecimal precioContrato = vale.getPrecio();
+            if (request.getPrecioReal() != null
+                    && request.getPrecioReal().compareTo(precioContrato) != 0) {
+                throw new BusinessRuleException(
+                        "El vale pertenece al contrato '" + vale.getNroContrato()
+                        + "' con precio pactado de S/ " + precioContrato
+                        + ". El precio se toma del contrato y no puede alterarse."
+                );
+            }
+            precioReal = precioContrato;
+        } else if (request.getPrecioReal() != null) {
+            validarDecimalPositivo(request.getPrecioReal(), "Precio real");
+            precioReal = request.getPrecioReal();
+        } else {
+            Suministro suministro = entityManager.find(Suministro.class, vale.getIdSuministro());
+            precioReal = (suministro != null && suministro.getPrecioReferencial() != null)
+                    ? suministro.getPrecioReferencial()
+                    : vale.getPrecio();
+        }
 
         validarDecimalPositivo(
                 precioReal,
@@ -158,45 +187,31 @@ public class ValesAtencionService {
             );
         }
 
-        // 10. Validar ticket opcional
-        String ticket = limpiar(request.getTicket());
-
-        if (ticket.length() > 15) {
-            throw new BusinessRuleException(
-                    "El ticket no puede superar 15 caracteres."
-            );
-        }
-
-        boolean tieneTicket = !ticket.isEmpty();
-
-        // 11. Registrar fecha de la operación
+        // 10. Generar automáticamente el número de ticket en el sistema
         LocalDateTime fechaAtencion = LocalDateTime.now();
+        String ticketGenerado = generarTicket(YearMonth.from(fechaAtencion));
 
-        // 12. Actualizar datos del vale
+        // 11. Actualizar datos del vale y cerrarlo en estado 3 (USADO)
         vale.setCantidadConsumida(cantidadConsumida);
         vale.setPrecioReal(precioReal);
         vale.setImporte(importe);
 
-        vale.setTicket(tieneTicket ? ticket : null);
-        vale.setEstadoComprobante(tieneTicket);
+        vale.setTicket(ticketGenerado);
+        vale.setEstadoComprobante(true);
 
         vale.setFechaConsumo(fechaAtencion);
         vale.setFechaOperacionAutorizacion(fechaAtencion);
 
-        // 13. Cambiar estado a USADO
+        // 12. Cambiar estado a USADO (3) - cierra definitivamente el vale
         vale.setEstadoVale(ESTADO_USADO);
 
-        // No se modifican:
-        // codigoVale, fechaEmision, cantidadEmitida,
-        // precio, proveedor, contrato ni codigoFactura.
-
-        // 14. Guardar de forma transaccional
+        // 13. Guardar de forma transaccional
         LogisVales guardado =
                 valesRepository.saveAndFlush(vale);
 
-        // 15. Construir respuesta
+        // 14. Construir respuesta
         return new RegistrarAtencionResponse(
-                "Atención registrada correctamente",
+                "Atención registrada y vale cerrado correctamente. Ticket generado: " + guardado.getTicket(),
                 guardado.getCodigoVale(),
                 estadoAnterior,
                 guardado.getEstadoVale(),
@@ -209,6 +224,52 @@ public class ValesAtencionService {
                 guardado.getFechaConsumo(),
                 guardado.getFechaOperacionAutorizacion()
         );
+    }
+
+    /**
+     * Genera automáticamente el número de ticket con formato TCK-AAAA-NNNNN (14 caracteres).
+     */
+    private String generarTicket(YearMonth periodo) {
+        int anio = periodo.getYear();
+
+        jdbcTemplate.execute(
+                (ConnectionCallback<Void>) connection -> {
+                    try (var statement =
+                            connection.prepareStatement(
+                                "SELECT pg_advisory_xact_lock(72402, ?)"
+                            )) {
+                        statement.setInt(1, anio);
+                        statement.execute();
+                    }
+                    return null;
+                }
+        );
+
+        String prefijo = "TCK-" + anio + "-";
+
+        Integer ultimo = jdbcTemplate.queryForObject(
+                """
+                SELECT COALESCE(
+                    MAX(RIGHT(TRIM(ticket), 5)::INTEGER),
+                    0
+                )
+                FROM logis_vales
+                WHERE ticket LIKE ?
+                  AND TRIM(ticket) ~ '^TCK-[0-9]{4}-[0-9]{5}$'
+                """,
+                Integer.class,
+                prefijo + "%"
+        );
+
+        int siguiente = (ultimo == null ? 0 : ultimo) + 1;
+
+        if (siguiente > 99999) {
+            throw new BusinessRuleException(
+                    "Se alcanzó el límite anual de 99999 tickets para el año " + anio
+            );
+        }
+
+        return String.format("TCK-%04d-%05d", anio, siguiente);
     }
 
     private String limpiar(String texto) {
@@ -251,7 +312,6 @@ public class ValesAtencionService {
         return switch (estado) {
             case 0 -> "0 - EMITIDO";
             case 1 -> "1 - AUTORIZADO";
-            case 2 -> "2 - CONSUMIDO";
             case 3 -> "3 - USADO";
             case 4 -> "4 - ANULADO";
             default -> estado + " - NO DEFINIDO";

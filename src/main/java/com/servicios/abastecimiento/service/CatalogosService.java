@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.service;
 
 import com.servicios.abastecimiento.dto.CatalogoResponse;
@@ -22,17 +21,10 @@ public class CatalogosService {
         this.catalogosRepository = catalogosRepository;
     }
 
-    /**
-     * 1. Obtener todas las zonales.
-     */
     public List<CatalogoResponse> listarZonales() {
-
         return catalogosRepository.listarZonales();
     }
 
-    /**
-     * 2. Obtener localidades según la zonal.
-     */
     public List<CatalogoResponse> listarLocalidades(
             String codigoZonal) {
 
@@ -54,17 +46,10 @@ public class CatalogosService {
         return catalogosRepository.listarLocalidades(codigo);
     }
 
-    /**
-     * 3. Obtener proveedores.
-     */
     public List<CatalogoResponse> listarProveedores() {
-
         return catalogosRepository.listarProveedores();
     }
 
-    /**
-     * 4. Obtener contratos de un proveedor.
-     */
     public List<CatalogoResponse> listarContratos(
             String codigoProveedor) {
 
@@ -80,35 +65,23 @@ public class CatalogosService {
         return catalogosRepository.listarContratos(codigo);
     }
 
-    /**
-     * 5. Obtener trabajadores.
-     */
-    public List<CatalogoResponse> listarTrabajadores() {
-
-        return catalogosRepository.listarTrabajadores();
+    public List<CatalogoResponse> listarTrabajadores(String cargo) {
+        return catalogosRepository.listarTrabajadores(limpiar(cargo));
     }
 
-    /**
-     * 6. Obtener centros de costo.
-     */
     public List<CatalogoResponse> listarCentrosCosto() {
-
         return catalogosRepository.listarCentrosCosto();
     }
 
-    /**
-     * 7. Obtener unidades móviles.
-     */
     public List<CatalogoResponse> listarUnidadesMoviles() {
-
         return catalogosRepository.listarUnidadesMoviles();
     }
 
-    /**
-     * Normalizar parámetros de entrada.
-     */
-    private String limpiar(String valor) {
+    public List<CatalogoResponse> listarSuministros(String contrato) {
+        return catalogosRepository.listarSuministros(limpiar(contrato));
+    }
 
+    private String limpiar(String valor) {
         return valor == null ? "" : valor.trim();
     }
 }

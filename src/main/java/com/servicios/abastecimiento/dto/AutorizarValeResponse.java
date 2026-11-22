@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -6,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 
 @Schema(
-    description = "Resultado de la autorización de un vale"
+    description = "Resultado de la autorización de un vale por un Jefe"
 )
 public class AutorizarValeResponse {
 
@@ -15,7 +14,9 @@ public class AutorizarValeResponse {
     private Integer estadoAnterior;
     private Integer estadoActual;
     private String descripcionEstado;
+    private String usuarioAutoriza;
     private LocalDateTime fechaEmision;
+    private LocalDateTime fechaAutorizacion;
 
     public AutorizarValeResponse() {
     }
@@ -26,14 +27,18 @@ public class AutorizarValeResponse {
             Integer estadoAnterior,
             Integer estadoActual,
             String descripcionEstado,
-            LocalDateTime fechaEmision) {
+            String usuarioAutoriza,
+            LocalDateTime fechaEmision,
+            LocalDateTime fechaAutorizacion) {
 
         this.mensaje = mensaje;
         this.codigoVale = codigoVale;
         this.estadoAnterior = estadoAnterior;
         this.estadoActual = estadoActual;
         this.descripcionEstado = descripcionEstado;
+        this.usuarioAutoriza = usuarioAutoriza;
         this.fechaEmision = fechaEmision;
+        this.fechaAutorizacion = fechaAutorizacion;
     }
 
     public String getMensaje() {
@@ -76,11 +81,27 @@ public class AutorizarValeResponse {
         this.descripcionEstado = descripcionEstado;
     }
 
+    public String getUsuarioAutoriza() {
+        return usuarioAutoriza;
+    }
+
+    public void setUsuarioAutoriza(String usuarioAutoriza) {
+        this.usuarioAutoriza = usuarioAutoriza;
+    }
+
     public LocalDateTime getFechaEmision() {
         return fechaEmision;
     }
 
     public void setFechaEmision(LocalDateTime fechaEmision) {
         this.fechaEmision = fechaEmision;
+    }
+
+    public LocalDateTime getFechaAutorizacion() {
+        return fechaAutorizacion;
+    }
+
+    public void setFechaAutorizacion(LocalDateTime fechaAutorizacion) {
+        this.fechaAutorizacion = fechaAutorizacion;
     }
 }

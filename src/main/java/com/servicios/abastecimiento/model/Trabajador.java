@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
@@ -16,6 +15,9 @@ public class Trabajador {
 
     @Column(name = "codigo_persona", nullable = false)
     private Integer codigoPersona;
+
+    @Column(name = "cod_cargo", length = 20, nullable = false)
+    private String codCargo = "CHOFER";
 
     @Column(name = "cod_estado")
     private Boolean codEstado = true;
@@ -43,6 +45,14 @@ public class Trabajador {
 
     public void setCodigoPersona(Integer codigoPersona) {
         this.codigoPersona = codigoPersona;
+    }
+
+    public String getCodCargo() {
+        return codCargo != null ? codCargo.trim() : null;
+    }
+
+    public void setCodCargo(String codCargo) {
+        this.codCargo = codCargo;
     }
 
     public Boolean getCodEstado() {

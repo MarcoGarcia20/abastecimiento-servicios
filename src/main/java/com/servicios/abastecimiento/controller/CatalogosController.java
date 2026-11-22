@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.controller;
 
 import com.servicios.abastecimiento.dto.CatalogoResponse;
@@ -33,9 +32,6 @@ public class CatalogosController {
         this.catalogosService = catalogosService;
     }
 
-    /**
-     * 1. Listar zonales.
-     */
     @Operation(
             summary = "Consultar zonales",
             description = "Devuelve las zonales "
@@ -50,9 +46,6 @@ public class CatalogosController {
         );
     }
 
-    /**
-     * 2. Listar localidades de una zonal.
-     */
     @Operation(
             summary = "Consultar localidades por zonal",
             description = "Devuelve las localidades "
@@ -73,9 +66,6 @@ public class CatalogosController {
         );
     }
 
-    /**
-     * 3. Listar proveedores.
-     */
     @Operation(
             summary = "Consultar proveedores",
             description = "Devuelve los proveedores "
@@ -90,9 +80,6 @@ public class CatalogosController {
         );
     }
 
-    /**
-     * 4. Listar contratos por proveedor.
-     */
     @Operation(
             summary = "Consultar contratos de proveedor",
             description = "Devuelve los contratos "
@@ -113,26 +100,24 @@ public class CatalogosController {
         );
     }
 
-    /**
-     * 5. Listar trabajadores.
-     */
     @Operation(
-            summary = "Consultar trabajadores",
-            description = "Devuelve los trabajadores "
-                    + "con DNI y nombre completo."
+            summary = "Consultar trabajadores (opcionalmente filtrados por cargo: CHOFER, JEFE, OPERADOR, CONTADOR)",
+            description = "Devuelve los trabajadores activos con DNI, nombre completo y cargo."
     )
     @GetMapping("/trabajadores")
     public ResponseEntity<List<CatalogoResponse>>
-            listarTrabajadores() {
+            listarTrabajadores(
+            @Parameter(
+                    description = "Filtro opcional de cargo (ej. CHOFER, JEFE)",
+                    example = "CHOFER"
+            )
+            @RequestParam(required = false) String cargo) {
 
         return ResponseEntity.ok(
-                catalogosService.listarTrabajadores()
+                catalogosService.listarTrabajadores(cargo)
         );
     }
 
-    /**
-     * 6. Listar centros de costo.
-     */
     @Operation(
             summary = "Consultar centros de costo",
             description = "Devuelve los centros de costo "
@@ -147,9 +132,6 @@ public class CatalogosController {
         );
     }
 
-    /**
-     * 7. Listar unidades móviles.
-     */
     @Operation(
             summary = "Consultar unidades móviles",
             description = "Devuelve las unidades móviles "
@@ -161,6 +143,24 @@ public class CatalogosController {
 
         return ResponseEntity.ok(
                 catalogosService.listarUnidadesMoviles()
+        );
+    }
+
+    @Operation(
+            summary = "Consultar suministros y sus precios (por contrato o lista de precios)",
+            description = "Si se indica un contrato, devuelve los combustibles pactados en el contrato con su precio de contrato. Si es S/C o no se indica, devuelve la lista general de suministros con su precio referencial vigente."
+    )
+    @GetMapping("/suministros")
+    public ResponseEntity<List<CatalogoResponse>>
+            listarSuministros(
+            @Parameter(
+                    description = "Código del contrato (o S/C para sin contrato)",
+                    example = "CTR-202601"
+            )
+            @RequestParam(required = false) String contrato) {
+
+        return ResponseEntity.ok(
+                catalogosService.listarSuministros(contrato)
         );
     }
 }

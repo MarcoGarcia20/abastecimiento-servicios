@@ -1,4 +1,3 @@
-
 package com.servicios.abastecimiento.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,8 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 @Schema(
-    description = "Solicitud para registrar la atención "
-            + "de un vale de combustible"
+    description = "Solicitud para registrar la atención de un vale autorizado (el ticket se genera automáticamente en el sistema)"
 )
 public class RegistrarAtencionRequest {
 
@@ -31,8 +29,8 @@ public class RegistrarAtencionRequest {
     private String codigoVale;
 
     @Schema(
-        description = "Cantidad real de galones consumidos",
-        example = "8.50"
+        description = "Cantidad real de galones consumidos (si es menor a la autorizada, el vale igual se cierra en estado 3 = USADO)",
+        example = "15.00"
     )
     @NotNull(
         message = "La cantidad consumida es obligatoria"
@@ -44,39 +42,15 @@ public class RegistrarAtencionRequest {
     @Digits(
         integer = 12,
         fraction = 2,
-        message = "La cantidad admite hasta 12 dígitos "
-                + "enteros y 2 decimales"
+        message = "La cantidad admite hasta 12 dígitos enteros y 2 decimales"
     )
     private BigDecimal cantidadConsumida;
 
     @Schema(
-        description = "Precio real por galón",
-        example = "18.50"
-    )
-    @NotNull(
-        message = "El precio real es obligatorio"
-    )
-    @DecimalMin(
-        value = "0.01",
-        message = "El precio debe ser mayor que cero"
-    )
-    @Digits(
-        integer = 12,
-        fraction = 2,
-        message = "El precio admite hasta 12 dígitos "
-                + "enteros y 2 decimales"
+        description = "Precio real por galón (Opcional: si tiene contrato se toma del contrato; si no se envía, se toma de la lista de precios del suministro)",
+        example = "17.80"
     )
     private BigDecimal precioReal;
-
-    @Schema(
-        description = "Número de ticket del grifo",
-        example = "TCK-00125"
-    )
-    @Size(
-        max = 15,
-        message = "El ticket no puede superar 15 caracteres"
-    )
-    private String ticket;
 
     public RegistrarAtencionRequest() {
     }
@@ -84,13 +58,11 @@ public class RegistrarAtencionRequest {
     public RegistrarAtencionRequest(
             String codigoVale,
             BigDecimal cantidadConsumida,
-            BigDecimal precioReal,
-            String ticket) {
+            BigDecimal precioReal) {
 
         this.codigoVale = codigoVale;
         this.cantidadConsumida = cantidadConsumida;
         this.precioReal = precioReal;
-        this.ticket = ticket;
     }
 
     public String getCodigoVale() {
@@ -116,13 +88,5 @@ public class RegistrarAtencionRequest {
 
     public void setPrecioReal(BigDecimal precioReal) {
         this.precioReal = precioReal;
-    }
-
-    public String getTicket() {
-        return ticket;
-    }
-
-    public void setTicket(String ticket) {
-        this.ticket = ticket;
     }
 }
