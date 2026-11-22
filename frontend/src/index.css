@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #f4f6fb;
+  --bg-surface: rgba(255, 255, 255, 0.9);
+  --bg-surface-solid: #ffffff;
+  --bg-muted: #eef2f8;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #0071e3;
+  --accent-indigo: #4f46e5;
+  --shadow-card: 0 4px 24px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-float: 0 20px 50px -12px rgba(15, 23, 42, 0.18);
+}
+
+.dark {
+  --bg-canvas: #070b14;
+  --bg-surface: rgba(17, 24, 39, 0.82);
+  --bg-surface-solid: #111827;
+  --bg-muted: #1e293b;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #0a84ff;
+  --accent-indigo: #6366f1;
+  --shadow-card: 0 8px 32px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-float: 0 24px 60px -12px rgba(0, 0, 0, 0.65);
+}
+
+@layer base {
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    background-image:
+      radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 113, 227, 0.10), transparent),
+      radial-gradient(ellipse 65% 40% at 88% 0%, rgba(99, 102, 241, 0.09), transparent);
+    background-attachment: fixed;
+    transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
+  }
+
+  html.dark body {
+    background-image:
+      radial-gradient(ellipse 75% 45% at 18% -5%, rgba(10, 132, 255, 0.16), transparent),
+      radial-gradient(ellipse 65% 40% at 86% 2%, rgba(99, 102, 241, 0.14), transparent);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  .apple-glass {
+    background: var(--bg-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+
+  .apple-input {
+    width: 100%;
+    min-height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-solid);
+    color: var(--text-primary);
+    padding: 0.6rem 0.9rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  }
+
+  select.apple-input {
+    height: 42px;
+    text-overflow: ellipsis;
+  }
+
+  .apple-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3.5px rgba(0, 113, 227, 0.16);
+  }
+
+  .apple-input:disabled,
+  .apple-input[readonly] {
+    background: var(--bg-muted);
+    color: var(--text-secondary);
+    cursor: not-allowed;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
