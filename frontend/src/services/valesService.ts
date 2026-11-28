@@ -1,4 +1,4 @@
-import { ApiError, requestJson } from './apiClient'
+import { ApiError, getAuthToken, requestJson } from './apiClient'
 import type {
   AnularValeRequest,
   AnularValeResponse,
@@ -76,8 +76,12 @@ export const valesService = {
     ),
 
   descargarPdfBlob: async (codigoVale: string): Promise<Blob> => {
+    const token = getAuthToken()
     const response = await fetch(`${BASE}/${encodeURIComponent(codigoVale.trim())}/pdf`, {
-      headers: { Accept: 'application/pdf' },
+      headers: {
+        Accept: 'application/pdf',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
     })
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}))

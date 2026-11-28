@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, Fuel, Lock, RefreshCw, Ticket } from 'lucide-react'
+import { ArrowRight, FileText, Fuel, Lock, RefreshCw, Ticket } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useInvalidateVales, useVales } from '@/hooks/useVales'
 import { valesService } from '@/services/valesService'
+import { useAuth } from '@/app/AuthContext'
 import { useToast } from '@/app/ToastContext'
 import type { RegistrarAtencionResponse, Vale } from '@/types/vale'
 import {
@@ -22,6 +23,7 @@ import { cn, moneda, numero } from '@/lib/formatters'
 export function AtencionPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const { canAccess } = useAuth()
   const { notify } = useToast()
   const invalidateVales = useInvalidateVales()
 
@@ -55,10 +57,7 @@ export function AtencionPage() {
   const esContrato = Boolean(valeSel?.nroContrato)
 
   const formValido =
-    valeSel !== undefined &&
-    cantNum > 0 &&
-    cantNum <= maxGalones &&
-    precioNum > 0
+    valeSel !== undefined && cantNum > 0 && cantNum <= maxGalones && precioNum > 0
 
   const mutation = useMutation({
     mutationFn: valesService.registrarAtencion,
@@ -110,7 +109,7 @@ export function AtencionPage() {
             </div>
 
             {valeSel && (
-              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-sky-200/70 bg-sky-50/70 p-4 text-xs sm:grid-cols-4 dark:border-sky-500/20 dark:bg-sky-500/10">
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-teal-200/80 bg-teal-50/75 p-4 text-xs sm:grid-cols-4 dark:border-teal-500/20 dark:bg-teal-500/10">
                 <div>
                   <span className="text-slate-500 dark:text-slate-400">Proveedor</span>
                   <div className="mt-0.5 font-bold tabular-nums">{valeSel.codProveedor}</div>
@@ -163,7 +162,7 @@ export function AtencionPage() {
                     Precio real por galón (S/) <span className="text-rose-500">*</span>
                   </span>
                   {esContrato && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[10px] font-semibold text-[#0071E3] dark:text-[#38BDF8]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-300">
                       <Lock className="h-3 w-3" /> Contrato
                     </span>
                   )}
@@ -183,7 +182,7 @@ export function AtencionPage() {
 
             {/* Barra de capacidad consumida vs autorizada */}
             {valeSel && (
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-slate-800/60">
+              <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/85 p-4 dark:border-white/10 dark:bg-[#1C202B]/70">
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
                     Consumo vs. Límite autorizado
@@ -191,7 +190,7 @@ export function AtencionPage() {
                   <span
                     className={cn(
                       'font-bold tabular-nums',
-                      excedeLimite ? 'text-rose-600' : 'text-[#0071E3] dark:text-[#38BDF8]',
+                      excedeLimite ? 'text-rose-600' : 'text-orange-600 dark:text-orange-400',
                     )}
                   >
                     {numero(cantNum)} / {numero(maxGalones)} gal
@@ -206,7 +205,7 @@ export function AtencionPage() {
                       'h-full rounded-full',
                       excedeLimite
                         ? 'bg-rose-500'
-                        : 'bg-gradient-to-r from-[#0A84FF] to-emerald-500',
+                        : 'bg-gradient-to-r from-orange-500 to-teal-500',
                     )}
                   />
                 </div>
@@ -221,7 +220,7 @@ export function AtencionPage() {
                   </div>
                   <div>
                     <span className="text-slate-400">Importe Total</span>
-                    <div className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <div className="font-bold tabular-nums text-teal-600 dark:text-teal-400">
                       {moneda(importeCalculado)}
                     </div>
                   </div>
@@ -230,8 +229,8 @@ export function AtencionPage() {
             )}
 
             {/* Ticket Automático Badge */}
-            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-3 text-xs text-slate-600 dark:border-white/15 dark:bg-slate-800/40 dark:text-slate-300">
-              <Ticket className="h-4 w-4 shrink-0 text-[#0071E3] dark:text-[#38BDF8]" />
+            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-orange-300/80 bg-orange-50/50 px-4 py-3 text-xs text-slate-600 dark:border-orange-400/25 dark:bg-orange-500/8 dark:text-slate-300">
+              <Ticket className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
               <span>
                 El número de ticket (<strong className="font-mono">TCK-AAAA-NNNNN</strong>) se
                 generará automáticamente al confirmar el despacho.
@@ -258,13 +257,15 @@ export function AtencionPage() {
             </div>
           </form>
 
-          {errorMsg && <ResultBanner status="error" title="Error al registrar atención" message={errorMsg} />}
+          {errorMsg && (
+            <ResultBanner status="error" title="Error al registrar atención" message={errorMsg} />
+          )}
 
           {resultado && (
             <div className="space-y-3">
               <ResultBanner
                 status="success"
-                title={`Atención completada — Estado 3 (USADO)`}
+                title="Atención completada — Estado 3 (USADO)"
                 message={resultado.mensaje}
                 details={[
                   { label: 'Ticket Autogenerado', value: resultado.ticket },
@@ -273,10 +274,17 @@ export function AtencionPage() {
                 ]}
               />
               <div className="flex justify-end">
-                <Button size="sm" variant="secondary" onClick={() => navigate('/facturas')}>
-                  Ir a Asociar Factura
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                {canAccess('facturas') ? (
+                  <Button size="sm" variant="secondary" onClick={() => navigate('/facturas')}>
+                    Ir a Asociar Factura
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => navigate('/pdf')}>
+                    <FileText className="h-3.5 w-3.5" />
+                    Ver comprobante PDF
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -312,17 +320,17 @@ export function AtencionPage() {
         />
 
         {isLoading ? (
-          <div className="h-32 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/70" />
+          <div className="h-32 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
         ) : autorizados.length === 0 ? (
           <EmptyState
             icon={Fuel}
             title="No hay vales autorizados pendientes"
-            description="Autoriza un vale emitido para poder registrar su despacho aquí."
+            description="Cuando un Jefe autorice un vale emitido aparecerá aquí listo para despacho."
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Código</th>
                   <th className="px-4 py-3">Proveedor / Contrato</th>
@@ -341,8 +349,8 @@ export function AtencionPage() {
                       key={v.codigoVale}
                       className={
                         isSel
-                          ? 'bg-blue-500/10'
-                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                          ? 'bg-orange-500/10'
+                          : 'hover:bg-orange-500/[0.04] dark:hover:bg-white/[0.03]'
                       }
                     >
                       <td className="px-4 py-3 font-mono font-bold tabular-nums text-slate-900 dark:text-white">

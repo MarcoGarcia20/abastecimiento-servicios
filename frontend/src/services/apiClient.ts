@@ -1,5 +1,24 @@
 import type { ApiErrorPayload } from '@/types/catalogo'
 
+const TOKEN_STORAGE_KEY = 'logistica360-token'
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setAuthToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token)
+    else localStorage.removeItem(TOKEN_STORAGE_KEY)
+  } catch {
+    // Ignorar restricciones de almacenamiento
+  }
+}
+
 export class ApiError extends Error {
   status: number
   payload?: ApiErrorPayload
@@ -13,6 +32,7 @@ export class ApiError extends Error {
 }
 
 export async function requestJson<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const token = getAuthToken()
   let response: Response
 
   try {
@@ -21,6 +41,7 @@ export async function requestJson<T>(url: string, options: RequestInit = {}): Pr
       headers: {
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },
     })
@@ -37,6 +58,10 @@ export async function requestJson<T>(url: string, options: RequestInit = {}): Pr
     : await response.text()
 
   if (!response.ok) {
+    if (response.status === 401 && !url.includes('/api/auth/login')) {
+      window.dispatchEvent(new CustomEvent('logistica360:unauthorized'))
+    }
+
     const errPayload = (typeof data === 'object' && data !== null ? data : {}) as ApiErrorPayload
     const fieldErrors = errPayload.erroresValidacion
       ? Object.values(errPayload.erroresValidacion).join('. ')

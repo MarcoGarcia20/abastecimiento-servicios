@@ -200,7 +200,7 @@ export function FacturasPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs sm:grid-cols-3 dark:border-white/10 dark:bg-slate-800/60">
+                <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/85 p-4 text-xs sm:grid-cols-3 dark:border-white/10 dark:bg-[#1C202B]/70">
                   <div>
                     <span className="text-slate-400">Vales seleccionados</span>
                     <div className="mt-0.5 text-lg font-bold tabular-nums text-slate-900 dark:text-white">
@@ -215,7 +215,7 @@ export function FacturasPage() {
                   </div>
                   <div>
                     <span className="text-slate-400">Importe Total</span>
-                    <div className="mt-0.5 text-lg font-bold tabular-nums text-[#0071E3] dark:text-[#38BDF8]">
+                    <div className="mt-0.5 text-lg font-bold tabular-nums text-orange-600 dark:text-orange-400">
                       {moneda(totalSeleccionado)}
                     </div>
                   </div>
@@ -289,7 +289,7 @@ export function FacturasPage() {
             />
 
             {isLoading ? (
-              <div className="h-32 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/70" />
+              <div className="h-32 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
             ) : pendientes.length === 0 ? (
               <EmptyState
                 icon={Receipt}
@@ -297,9 +297,9 @@ export function FacturasPage() {
                 description="Todos los vales en estado 3 (USADO) ya cuentan con factura asociada."
               />
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+              <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+                <table className="w-full min-w-[720px] text-left text-xs">
+                  <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3">Sel.</th>
                       <th className="px-4 py-3">Código</th>
@@ -324,8 +324,8 @@ export function FacturasPage() {
                             'transition-colors',
                             otroProveedor
                               ? 'cursor-not-allowed opacity-45'
-                              : 'cursor-pointer hover:bg-blue-500/[0.05]',
-                            checked && 'bg-blue-500/10',
+                              : 'cursor-pointer hover:bg-orange-500/[0.05]',
+                            checked && 'bg-orange-500/10',
                           )}
                         >
                           <td className="px-4 py-3">
@@ -333,7 +333,7 @@ export function FacturasPage() {
                               className={cn(
                                 'flex h-5 w-5 items-center justify-center rounded-md border transition',
                                 checked
-                                  ? 'border-[#0071E3] bg-[#0071E3] text-white'
+                                  ? 'border-orange-600 bg-orange-600 text-white'
                                   : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800',
                               )}
                             >
@@ -343,7 +343,7 @@ export function FacturasPage() {
                           <td className="px-4 py-3 font-mono font-bold tabular-nums text-slate-900 dark:text-white">
                             {v.codigoVale}
                           </td>
-                          <td className="px-4 py-3 font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          <td className="px-4 py-3 font-mono text-[11px] font-semibold text-teal-700 dark:text-teal-300">
                             {v.ticket || '—'}
                           </td>
                           <td className="px-4 py-3 tabular-nums">
@@ -380,7 +380,7 @@ export function FacturasPage() {
           />
 
           <form onSubmit={handleSubmitBuscar} className="mb-6 flex flex-wrap gap-3">
-            <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <div className="relative min-w-[200px] max-w-sm flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="number"
@@ -398,7 +398,9 @@ export function FacturasPage() {
             </Button>
           </form>
 
-          {errBusqueda && <ResultBanner status="error" title="Error en la consulta" message={errBusqueda} />}
+          {errBusqueda && (
+            <ResultBanner status="error" title="Error en la consulta" message={errBusqueda} />
+          )}
 
           {facturaConsultada !== null && !buscando && valesFactura.length === 0 && !errBusqueda && (
             <EmptyState
@@ -410,7 +412,7 @@ export function FacturasPage() {
 
           {valesFactura.length > 0 && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs sm:grid-cols-4 dark:border-white/10 dark:bg-slate-800/60">
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/85 p-4 text-xs sm:grid-cols-4 dark:border-white/10 dark:bg-[#1C202B]/70">
                 <div>
                   <span className="text-slate-400">Factura</span>
                   <div className="mt-0.5 text-sm font-bold tabular-nums">N° {facturaConsultada}</div>
@@ -425,15 +427,15 @@ export function FacturasPage() {
                 </div>
                 <div>
                   <span className="text-slate-400">Total Liquidado</span>
-                  <div className="mt-0.5 text-sm font-bold tabular-nums text-[#0071E3] dark:text-[#38BDF8]">
+                  <div className="mt-0.5 text-sm font-bold tabular-nums text-orange-600 dark:text-orange-400">
                     {moneda(valesFactura.reduce((s, x) => s + Number(x.importe || 0), 0))}
                   </div>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+              <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+                <table className="w-full min-w-[600px] text-left text-xs">
+                  <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3">Código</th>
                       <th className="px-4 py-3">Ticket</th>
@@ -447,7 +449,9 @@ export function FacturasPage() {
                     {valesFactura.map((v) => (
                       <tr key={v.codigoVale}>
                         <td className="px-4 py-3 font-mono font-bold tabular-nums">{v.codigoVale}</td>
-                        <td className="px-4 py-3 font-mono text-[11px]">{v.ticket || '—'}</td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-teal-700 dark:text-teal-300">
+                          {v.ticket || '—'}
+                        </td>
                         <td className="px-4 py-3 text-right tabular-nums">
                           {numero(v.cantidadConsumida)} gal
                         </td>
@@ -477,7 +481,7 @@ export function FacturasPage() {
         </GlassCard>
       )}
 
-      {/* Dock Flotante macOS al seleccionar vales */}
+      {/* Dock Flotante sincronizado con sidebar colapsable */}
       <AnimatePresence>
         {tab === 'asociar' && selectedVales.length > 0 && (
           <motion.div
@@ -485,17 +489,17 @@ export function FacturasPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="fixed bottom-5 left-1/2 z-40 flex w-[92%] max-w-2xl -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/90 px-5 py-3.5 shadow-2xl backdrop-blur-2xl lg:left-[calc(50%+132px)] dark:border-white/15 dark:bg-slate-900/90"
+            className="fixed bottom-4 left-1/2 z-40 flex w-[94%] max-w-2xl -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-2xl sm:bottom-5 sm:px-5 sm:py-3.5 lg:left-[calc(50%+var(--sidebar-width,256px)/2)] dark:border-white/15 dark:bg-[#14171F]/95"
           >
             <div className="flex items-center gap-3 text-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0071E3] font-bold text-white tabular-nums">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 font-bold text-white tabular-nums shadow-sm">
                 {selectedVales.length}
               </span>
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white">
                   {selectedVales.length} vale(s) · RUC {proveedorActivo}
                 </div>
-                <div className="text-[11px] font-bold tabular-nums text-[#0071E3] dark:text-[#38BDF8]">
+                <div className="text-[11px] font-bold tabular-nums text-orange-600 dark:text-orange-400">
                   Total: {moneda(totalSeleccionado)}
                 </div>
               </div>

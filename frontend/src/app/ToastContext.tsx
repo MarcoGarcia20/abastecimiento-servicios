@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
       <div
         aria-live="polite"
-        className="pointer-events-none fixed right-5 top-5 z-50 flex w-full max-w-sm flex-col gap-2.5"
+        className="pointer-events-none fixed inset-x-4 top-4 z-50 flex flex-col gap-2.5 sm:inset-x-auto sm:right-5 sm:top-5 sm:w-full sm:max-w-sm"
       >
         <AnimatePresence mode="popLayout">
           {toasts.map((toast) => {
@@ -61,18 +61,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 transition={{ type: 'spring', stiffness: 420, damping: 30 }}
                 className={cn(
                   'pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-xl backdrop-blur-xl',
-                  'bg-white/90 text-slate-900 border-slate-200/80 dark:bg-slate-900/90 dark:text-slate-100 dark:border-white/10',
+                  'bg-white/95 text-slate-900 border-slate-200/80 dark:bg-[#14171F]/95 dark:text-slate-100 dark:border-white/10',
                 )}
               >
                 <span
                   className={cn(
                     'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
                     toast.tone === 'success' &&
-                      'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                      'bg-teal-500/15 text-teal-600 dark:text-teal-400',
                     toast.tone === 'error' &&
                       'bg-rose-500/15 text-rose-600 dark:text-rose-400',
                     toast.tone === 'info' &&
-                      'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+                      'bg-orange-500/15 text-orange-600 dark:text-orange-400',
                   )}
                 >
                   <Icon className="h-4 w-4" strokeWidth={2} />

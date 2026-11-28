@@ -1,9 +1,14 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { ThemeProvider } from './ThemeContext'
 import { ToastProvider } from './ToastContext'
+import { AuthProvider } from './AuthContext'
 import { AppShell } from '@/components/layout/AppShell'
+import { RequireAuth, RequireRole } from '@/components/routing/RouteGuards'
+import { LandingPage } from '@/features/landing/LandingPage'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { RegisterPage } from '@/features/auth/RegisterPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { RegistrarPage } from '@/features/registrar/RegistrarPage'
 import { AutorizarPage } from '@/features/autorizar/AutorizarPage'
@@ -22,27 +27,95 @@ const queryClient = new QueryClient({
   },
 })
 
+function ProtectedWorkspaceLayout() {
+  return (
+    <RequireAuth>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </RequireAuth>
+  )
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
-            <BrowserRouter>
-              <AppShell>
+            <AuthProvider>
+              <BrowserRouter>
                 <Routes>
-                  <Route path="/" element={<DashboardPage />} />
-                  <Route path="/registrar" element={<RegistrarPage />} />
-                  <Route path="/autorizar" element={<AutorizarPage />} />
-                  <Route path="/atencion" element={<AtencionPage />} />
-                  <Route path="/facturas" element={<FacturasPage />} />
-                  <Route path="/anular" element={<AnularPage />} />
-                  <Route path="/pdf" element={<PdfPage />} />
-                  <Route path="/gastos" element={<GastosPage />} />
+                  {/* Public Routes */}
+                  <Route path="/" element={<LandingPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+
+                  {/* Protected Workspace Routes */}
+                  <Route element={<ProtectedWorkspaceLayout />}>
+                    <Route path="/panel" element={<DashboardPage />} />
+                    <Route
+                      path="/registrar"
+                      element={
+                        <RequireRole moduleId="registrar">
+                          <RegistrarPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/autorizar"
+                      element={
+                        <RequireRole moduleId="autorizar">
+                          <AutorizarPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/atencion"
+                      element={
+                        <RequireRole moduleId="atencion">
+                          <AtencionPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/facturas"
+                      element={
+                        <RequireRole moduleId="facturas">
+                          <FacturasPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/anular"
+                      element={
+                        <RequireRole moduleId="anular">
+                          <AnularPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/pdf"
+                      element={
+                        <RequireRole moduleId="pdf">
+                          <PdfPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/gastos"
+                      element={
+                        <RequireRole moduleId="gastos">
+                          <GastosPage />
+                        </RequireRole>
+                      }
+                    />
+                  </Route>
+
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-              </AppShell>
-            </BrowserRouter>
+              </BrowserRouter>
+            </AuthProvider>
           </ToastProvider>
         </QueryClientProvider>
       </ThemeProvider>

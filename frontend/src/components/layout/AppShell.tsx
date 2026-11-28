@@ -1,27 +1,60 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Fuel, Menu, Moon, Search, Sun, X } from 'lucide-react'
-import { NAV_ITEMS } from './navConfig'
-import { useTheme } from '@/app/ThemeContext'
+import {
+  Lock,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  X,
+} from 'lucide-react'
+import { NAV_ITEMS, type NavItem } from './navConfig'
+import { useAuth } from '@/app/AuthContext'
+import { useToast } from '@/app/ToastContext'
 import { useVales } from '@/hooks/useVales'
 import type { Vale } from '@/types/vale'
+import type { ModuleId } from '@/types/auth'
+import { MODULE_OWNERS, getInitials, getRoleMeta } from '@/lib/permissions'
+import { BrandMark } from '@/components/ui/BrandMark'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { ValeDrawer } from '@/components/ui/ValeDrawer'
 import { SpotlightCommand } from '@/components/ui/SpotlightCommand'
 import { cn } from '@/lib/formatters'
 
+const SIDEBAR_STORAGE_KEY = 'logistica360-sidebar'
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const { isDark, toggleTheme } = useTheme()
+  const navigate = useNavigate()
+  const { user, logout, canAccess } = useAuth()
+  const { notify } = useToast()
   const { data: vales = [], isError } = useVales()
 
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'collapsed'
+    } catch {
+      return false
+    }
+  })
   const [mobileOpen, setMobileOpen] = useState(false)
   const [spotlightOpen, setSpotlightOpen] = useState(false)
   const [drawerVale, setDrawerVale] = useState<Vale | null>(null)
+  const [shakingId, setShakingId] = useState<ModuleId | null>(null)
 
   const currentNav = NAV_ITEMS.find((item) => item.path === pathname) ?? NAV_ITEMS[0]
+  const roleMeta = getRoleMeta(user?.codCargo)
 
-  // Permitir Ctrl+K desde cualquier lugar para abrir Spotlight
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? 'collapsed' : 'expanded')
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [collapsed])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -33,10 +66,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Cerrar sidebar móvil al cambiar de ruta
   useEffect(() => {
     setMobileOpen(false)
   }, [pathname])
+
+  const handleLockedClick = (item: NavItem) => {
+    setShakingId(item.id)
+    window.setTimeout(() => {
+      setShakingId((prev) => (prev === item.id ? null : prev))
+    }, 420)
+    notify(
+      'Usted no tiene permiso para esta operación',
+      'error',
+      `El módulo "${item.label}" está reservado para: ${MODULE_OWNERS[item.id]}.`,
+    )
+  }
+
+  const handleLogout = () => {
+    logout()
+    notify('Sesión cerrada correctamente', 'info')
+    navigate('/login', { replace: true })
+  }
 
   const groups: Array<{ id: 'general' | 'ciclo' | 'control'; title: string }> = [
     { id: 'general', title: 'Resumen' },
@@ -44,60 +94,113 @@ export function AppShell({ children }: { children: ReactNode }) {
     { id: 'control', title: 'Liquidación y Control' },
   ]
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col px-3.5 py-6">
-      {/* Brand */}
-      <div className="mb-6 flex items-center gap-3 px-2">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#0A84FF] via-[#0066CC] to-[#4F46E5] text-white shadow-[0_8px_20px_-4px_rgba(0,113,227,0.5)]">
-          <Fuel className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="text-[17px] font-bold tracking-tight text-slate-900 dark:text-white">
-            Logística<span className="text-[#0071E3] dark:text-[#0A84FF]">360</span>
-          </div>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-            Gestión de Combustible
-          </div>
-        </div>
+  const renderSidebar = (isCompact: boolean, isMobile = false) => (
+    <div className={cn('flex h-full flex-col py-5', isCompact ? 'px-2.5' : 'px-3.5')}>
+      {/* Brand + Collapse Toggle */}
+      <div
+        className={cn(
+          'mb-5 flex items-center',
+          isCompact ? 'flex-col gap-3' : 'justify-between gap-2 px-1.5',
+        )}
+      >
+        <BrandMark compact={isCompact} size="sm" subtitle="Combustible" />
+        {!isMobile && (
+          <button
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
+            title={isCompact ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
+            aria-label={isCompact ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-500 transition hover:border-orange-400/60 hover:text-orange-600 dark:border-white/10 dark:bg-[#1C202B] dark:text-slate-400 dark:hover:text-orange-400"
+          >
+            {isCompact ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
+        )}
       </div>
 
       {/* Navigation Groups */}
-      <nav className="flex-1 space-y-5 overflow-y-auto pr-1">
+      <nav className="flex-1 space-y-5 overflow-y-auto pr-0.5">
         {groups.map((grp) => (
           <div key={grp.id}>
-            <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
-              {grp.title}
-            </div>
+            {!isCompact ? (
+              <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+                {grp.title}
+              </div>
+            ) : (
+              <div className="mx-auto mb-2 h-px w-7 bg-slate-200/80 dark:bg-white/10" />
+            )}
+
             <div className="space-y-1">
               {NAV_ITEMS.filter((item) => item.group === grp.id).map((item) => {
                 const Icon = item.icon
                 const active = pathname === item.path
+                const allowed = canAccess(item.id)
+                const isShaking = shakingId === item.id
+
+                if (!allowed) {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleLockedClick(item)}
+                      title={`${item.label} · Sin permiso (${MODULE_OWNERS[item.id]})`}
+                      aria-label={`${item.label} bloqueado`}
+                      className={cn(
+                        'group relative flex w-full cursor-not-allowed items-center rounded-[12px] text-[13px] font-medium transition-colors',
+                        isCompact ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-3 py-2.5',
+                        'text-slate-400/80 hover:bg-rose-500/8 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400',
+                        isShaking && 'animate-shake bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <Icon className="h-4 w-4 shrink-0 opacity-65" strokeWidth={1.85} />
+                        {!isCompact && <span className="truncate">{item.label}</span>}
+                      </span>
+
+                      {isCompact ? (
+                        <span className="absolute right-1.5 top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-slate-200/90 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                          <Lock className="h-2.5 w-2.5" />
+                        </span>
+                      ) : (
+                        <Lock className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                      )}
+                    </button>
+                  )
+                }
+
                 return (
                   <NavLink
                     key={item.path}
                     to={item.path}
+                    title={isCompact ? item.label : undefined}
                     className={cn(
-                      'group relative flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[13px] font-medium transition-colors',
+                      'group relative flex items-center rounded-[12px] text-[13px] font-medium transition-colors',
+                      isCompact ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5',
                       active
                         ? 'text-white'
-                        : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
+                        : 'text-slate-600 hover:bg-orange-500/8 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
                     )}
                   >
                     {active && (
                       <motion.span
-                        layoutId="sidebar-active-pill"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                        className="absolute inset-0 rounded-[12px] bg-gradient-to-r from-[#0A84FF] to-[#2563EB] shadow-[0_6px_18px_-4px_rgba(0,113,227,0.55)]"
+                        layoutId={isMobile ? 'sidebar-active-mobile' : 'sidebar-active-pill'}
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-[12px] bg-gradient-to-r from-orange-500 to-orange-600 shadow-[0_6px_18px_-4px_rgba(234,88,12,0.55)]"
                       />
                     )}
                     <Icon
                       className={cn(
                         'relative z-10 h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-105',
-                        active ? 'text-white' : 'text-slate-400 group-hover:text-[#0071E3] dark:text-slate-400 dark:group-hover:text-[#38BDF8]',
+                        active
+                          ? 'text-white'
+                          : 'text-slate-400 group-hover:text-orange-600 dark:text-slate-400 dark:group-hover:text-orange-400',
                       )}
                       strokeWidth={1.85}
                     />
-                    <span className="relative z-10 truncate">{item.label}</span>
+                    {!isCompact && <span className="relative z-10 truncate">{item.label}</span>}
                   </NavLink>
                 )
               })}
@@ -106,32 +209,102 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      {/* Footer Status Card */}
-      <div className="mt-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 text-xs dark:border-white/10 dark:bg-slate-800/60">
-        <div className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
-          <span
-            className={cn(
-              'h-2 w-2 rounded-full',
-              isError ? 'bg-rose-500' : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]',
-            )}
-          />
-          {isError ? 'Sistema Desconectado' : 'Sistema En Línea'}
-        </div>
-        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-          Logística360 · Control de Flota
-        </p>
+      {/* Active User Profile + Logout */}
+      <div className="mt-4 space-y-2.5 border-t border-slate-200/70 pt-4 dark:border-white/10">
+        {isCompact ? (
+          <div className="flex flex-col items-center gap-2">
+            <div
+              title={`${user?.nombreCompleto} · ${roleMeta.label}`}
+              className={cn(
+                'flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br text-xs font-bold text-white shadow-sm',
+                roleMeta.gradient,
+              )}
+            >
+              {getInitials(user?.nombreCompleto)}
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 text-slate-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/90 p-3 dark:border-white/10 dark:bg-[#1C202B]/80">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={cn(
+                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white shadow-sm',
+                  roleMeta.gradient,
+                )}
+              >
+                {getInitials(user?.nombreCompleto)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                  {user?.nombreCompleto || 'Usuario activo'}
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset',
+                      roleMeta.badgeClass,
+                    )}
+                  >
+                    {roleMeta.short}
+                  </span>
+                  <span className="truncate font-mono text-[10px] text-slate-400">
+                    {user?.dni}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 dark:border-white/10">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full',
+                    isError ? 'bg-rose-500' : 'bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.75)]',
+                  )}
+                />
+                {isError ? 'Sin conexión' : 'En línea'}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Salir
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
 
   return (
-    <div className="flex min-h-screen">
-      {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 border-r border-slate-200/80 bg-white/75 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0C1220]/80 lg:block">
-        {sidebarContent}
+    <div
+      className="flex min-h-screen"
+      style={{ '--sidebar-width': collapsed ? '76px' : '256px' } as CSSProperties}
+    >
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={cn(
+          'sticky top-0 hidden h-screen shrink-0 border-r border-slate-200/80 bg-white/80 backdrop-blur-2xl transition-[width] duration-250 ease-out dark:border-white/10 dark:bg-[#111318]/88 lg:block',
+          collapsed ? 'w-[76px]' : 'w-[256px]',
+        )}
+      >
+        {renderSidebar(collapsed, false)}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Slide-Over Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden">
@@ -140,14 +313,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             />
             <motion.aside
               initial={{ x: -280 }}
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative z-10 h-full w-[264px] border-r border-slate-200/80 bg-white/95 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
+              className="relative z-10 h-full w-[272px] max-w-[85vw] border-r border-slate-200/80 bg-white/95 backdrop-blur-2xl dark:border-white/10 dark:bg-[#14171F]/98"
             >
               <button
                 type="button"
@@ -157,7 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <X className="h-5 w-5" />
               </button>
-              {sidebarContent}
+              {renderSidebar(false, true)}
             </motion.aside>
           </div>
         )}
@@ -166,81 +339,60 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar Glass */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/70 bg-white/70 px-4 backdrop-blur-2xl sm:px-8 dark:border-white/10 dark:bg-[#0B111E]/75">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/75 px-4 backdrop-blur-2xl sm:px-8 dark:border-white/10 dark:bg-[#0C0E12]/80">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {/* Mobile Hamburger */}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-slate-200/80 bg-white/80 p-2 text-slate-600 lg:hidden dark:border-white/10 dark:bg-slate-800 dark:text-slate-200"
-              aria-label="Abrir navegación"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white/85 text-slate-700 lg:hidden dark:border-white/10 dark:bg-[#1C202B] dark:text-slate-200"
+              aria-label="Abrir menú de navegación"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="hidden sm:inline">Sistema de Vales</span>
+
+            <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="hidden sm:inline">Logística360</span>
               <span className="hidden sm:inline">/</span>
-              <span className="font-semibold text-slate-900 dark:text-white">
+              <span className="truncate font-semibold text-slate-900 dark:text-white">
                 {currentNav.label}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Active Role Pill on Topbar */}
+            <span
+              className={cn(
+                'hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset md:inline-flex',
+                roleMeta.badgeClass,
+              )}
+            >
+              {roleMeta.label}
+            </span>
+
             {/* Spotlight Search Trigger */}
             <button
               type="button"
               onClick={() => setSpotlightOpen(true)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-full border border-slate-200/90 bg-white/85 px-3.5 py-1.5 text-xs text-slate-500 shadow-2xs transition hover:border-blue-400/60 hover:text-slate-800 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-blue-400/40"
+              className="flex cursor-pointer items-center gap-2 rounded-full border border-slate-200/90 bg-white/85 px-3 py-1.5 text-xs text-slate-500 shadow-2xs transition hover:border-orange-400/60 hover:text-slate-800 dark:border-white/10 dark:bg-[#1C202B]/90 dark:text-slate-300 dark:hover:border-orange-400/50"
             >
-              <Search className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#38BDF8]" />
-              <span className="hidden md:inline">Buscar vale o servicio...</span>
-              <kbd className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 sm:inline dark:bg-slate-700 dark:text-slate-300">
+              <Search className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+              <span className="hidden sm:inline">Buscar vale...</span>
+              <kbd className="hidden rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 md:inline dark:bg-slate-800 dark:text-slate-300">
                 Ctrl K
               </kbd>
             </button>
 
-            {/* Theme Toggle (Light <-> Dark) */}
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.92 }}
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Modo Claro Apple' : 'Modo Oscuro'}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white/85 text-slate-700 shadow-2xs transition hover:border-blue-400/50 dark:border-white/10 dark:bg-slate-800/80 dark:text-amber-300"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                {isDark ? (
-                  <motion.span
-                    key="sun"
-                    initial={{ rotate: -60, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: 60, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <Sun className="h-4 w-4" />
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="moon"
-                    initial={{ rotate: 60, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: -60, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <Moon className="h-4 w-4 text-slate-600" />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
+            <ThemeToggle />
           </div>
         </header>
 
         {/* Page Container */}
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          {/* Encabezado del Servicio */}
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-[#0071E3] dark:bg-blue-400/15 dark:text-[#38BDF8]">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-5 sm:px-8 sm:py-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-orange-700 dark:bg-orange-400/15 dark:text-orange-300">
                 {currentNav.tag}
               </span>
               <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px] dark:text-white">
@@ -251,8 +403,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </p>
             </div>
 
-            <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/75 px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 backdrop-blur-md sm:flex dark:border-white/10 dark:bg-slate-800/75 dark:text-slate-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#0071E3]" />
+            <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/80 px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 backdrop-blur-md sm:flex dark:border-white/10 dark:bg-[#1C202B]/80 dark:text-slate-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
               CONTROL DE FLOTA Y COMBUSTIBLE
             </div>
           </div>
@@ -270,12 +422,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </AnimatePresence>
         </main>
 
-        <footer className="border-t border-slate-200/60 px-8 py-4 text-center text-xs text-slate-400 dark:border-white/10 dark:text-slate-500">
+        <footer className="border-t border-slate-200/60 px-4 py-4 text-center text-xs text-slate-400 sm:px-8 dark:border-white/10 dark:text-slate-500">
           Logística360 · Gestión Integral de Combustible y Liquidación de Facturas
         </footer>
       </div>
 
-      {/* Drawers globales accesibles desde Spotlight o cualquier pantalla */}
+      {/* Global Spotlight & Vale Detail Drawer */}
       <SpotlightCommand
         open={spotlightOpen}
         onClose={() => setSpotlightOpen(false)}

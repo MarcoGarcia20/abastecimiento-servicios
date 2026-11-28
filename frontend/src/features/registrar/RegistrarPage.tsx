@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowRight, FilePlus2, Fuel, Lock, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowRight, FilePlus2, FileText, Fuel, Lock, RotateCcw, Sparkles } from 'lucide-react'
 import { catalogosService } from '@/services/catalogosService'
 import { valesService } from '@/services/valesService'
 import { useCatalogosMaestros, useInvalidateVales } from '@/hooks/useVales'
+import { useAuth } from '@/app/AuthContext'
 import { useToast } from '@/app/ToastContext'
 import type { RegistroValeResponse } from '@/types/vale'
 import {
@@ -18,15 +19,18 @@ import { moneda, numero } from '@/lib/formatters'
 
 export function RegistrarPage() {
   const navigate = useNavigate()
+  const { user, canAccess } = useAuth()
   const { notify } = useToast()
   const invalidateVales = useInvalidateVales()
   const { zonales, proveedores, choferes, centros, unidades } = useCatalogosMaestros()
+
+  const isChoferLogueado = user?.codCargo === 'CHOFER' && Boolean(user?.dni)
 
   const [codZonal, setCodZonal] = useState('')
   const [codLocalidad, setCodLocalidad] = useState('')
   const [codProveedor, setCodProveedor] = useState('')
   const [nroContrato, setNroContrato] = useState('S/C')
-  const [codTrabajador, setCodTrabajador] = useState('')
+  const [codTrabajador, setCodTrabajador] = useState(() => (isChoferLogueado ? user!.dni : ''))
   const [idSuministro, setIdSuministro] = useState('')
   const [cantidadEmitida, setCantidadEmitida] = useState('')
   const [precio, setPrecio] = useState('')
@@ -35,6 +39,13 @@ export function RegistrarPage() {
   const [observacion, setObservacion] = useState('')
   const [resultado, setResultado] = useState<RegistroValeResponse | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  // Mantener bloqueado el DNI del chofer conectado
+  useEffect(() => {
+    if (isChoferLogueado && user?.dni) {
+      setCodTrabajador(user.dni)
+    }
+  }, [isChoferLogueado, user?.dni])
 
   const localidadesQuery = useQuery({
     queryKey: ['catalogos', 'localidades', codZonal],
@@ -58,12 +69,10 @@ export function RegistrarPage() {
     queryFn: () => catalogosService.listarSuministros(contratoEfectivo),
   })
 
-  // Al cambiar de zonal limpiar localidad
   useEffect(() => {
     setCodLocalidad('')
   }, [codZonal])
 
-  // Al cargar contratos del proveedor seleccionar automáticamente el primero vigente
   useEffect(() => {
     if (!codProveedor) {
       setNroContrato('S/C')
@@ -77,7 +86,6 @@ export function RegistrarPage() {
     }
   }, [codProveedor, contratosQuery.data, contratosQuery.isFetched])
 
-  // Sincronizar precio automático al elegir suministro o contrato
   useEffect(() => {
     const lista = suministrosQuery.data ?? []
     const item = lista.find((s) => s.codigo === idSuministro)
@@ -88,7 +96,6 @@ export function RegistrarPage() {
     }
   }, [idSuministro, suministrosQuery.data, esPrecioFijoContrato])
 
-  // Reset suministro si ya no existe en el contrato actual
   useEffect(() => {
     const lista = suministrosQuery.data ?? []
     if (idSuministro && lista.length > 0 && !lista.some((s) => s.codigo === idSuministro)) {
@@ -116,7 +123,7 @@ export function RegistrarPage() {
     setCodLocalidad('')
     setCodProveedor('')
     setNroContrato('S/C')
-    setCodTrabajador('')
+    setCodTrabajador(isChoferLogueado && user ? user.dni : '')
     setIdSuministro('')
     setCantidadEmitida('')
     setPrecio('')
@@ -147,8 +154,9 @@ export function RegistrarPage() {
 
   const proveedorNombre =
     proveedores.data?.find((p) => p.codigo === codProveedor)?.nombre ?? 'Grifo por seleccionar'
-  const choferNombre =
-    choferes.data?.find((c) => c.codigo === codTrabajador)?.nombre ?? 'Chofer por seleccionar'
+  const choferNombre = isChoferLogueado
+    ? user?.nombreCompleto ?? 'Chofer activo'
+    : choferes.data?.find((c) => c.codigo === codTrabajador)?.nombre ?? 'Chofer por seleccionar'
   const suministroObj = suministrosQuery.data?.find((s) => s.codigo === idSuministro)
   const estimado = (Number(cantidadEmitida) || 0) * (Number(precio) || 0)
 
@@ -250,24 +258,39 @@ export function RegistrarPage() {
               </select>
             </div>
 
-            {/* Chofer */}
+            {/* Chofer (auto-completado y bloqueado con sesión activa) */}
             <div>
-              <label className="mb-1.5 flex min-h-[22px] items-center text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Chofer Solicitante <span className="ml-1 text-rose-500">*</span>
+              <label className="mb-1.5 flex min-h-[22px] items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span>
+                  Chofer Solicitante <span className="text-rose-500">*</span>
+                </span>
+                {isChoferLogueado && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-300">
+                    <Lock className="h-3 w-3" /> Tu perfil
+                  </span>
+                )}
               </label>
-              <select
-                required
-                value={codTrabajador}
-                onChange={(e) => setCodTrabajador(e.target.value)}
-                className="apple-input"
-              >
-                <option value="">Seleccione un chofer</option>
-                {(choferes.data ?? []).map((t) => (
-                  <option key={t.codigo} value={t.codigo}>
-                    {t.nombre} ({t.codigo})
-                  </option>
-                ))}
-              </select>
+              {isChoferLogueado ? (
+                <input
+                  readOnly
+                  value={`${user?.nombreCompleto} (${user?.dni})`}
+                  className="apple-input font-semibold"
+                />
+              ) : (
+                <select
+                  required
+                  value={codTrabajador}
+                  onChange={(e) => setCodTrabajador(e.target.value)}
+                  className="apple-input"
+                >
+                  <option value="">Seleccione un chofer</option>
+                  {(choferes.data ?? []).map((t) => (
+                    <option key={t.codigo} value={t.codigo}>
+                      {t.nombre} ({t.codigo})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Suministro */}
@@ -316,7 +339,7 @@ export function RegistrarPage() {
                   Precio por galón (S/) <span className="text-rose-500">*</span>
                 </span>
                 {esPrecioFijoContrato && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[10px] font-semibold text-[#0071E3] dark:text-[#38BDF8]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-300">
                     <Lock className="h-3 w-3" /> Contrato
                   </span>
                 )}
@@ -401,7 +424,9 @@ export function RegistrarPage() {
           </div>
         </form>
 
-        {errorMsg && <ResultBanner status="error" title="No se pudo registrar el vale" message={errorMsg} />}
+        {errorMsg && (
+          <ResultBanner status="error" title="No se pudo registrar el vale" message={errorMsg} />
+        )}
 
         {resultado && (
           <div className="space-y-3">
@@ -415,22 +440,29 @@ export function RegistrarPage() {
                 { label: 'Precio aplicado', value: moneda(resultado.precio) },
               ]}
             />
-            <div className="flex justify-end">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => navigate(`/autorizar?codigo=${resultado.codigoVale}`)}
-              >
-                Ir a Autorizar vale {resultado.codigoVale}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+            <div className="flex flex-wrap justify-end gap-2">
+              {canAccess('autorizar') ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => navigate(`/autorizar?codigo=${resultado.codigoVale}`)}
+                >
+                  Ir a Autorizar vale {resultado.codigoVale}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" onClick={() => navigate('/pdf')}>
+                  <FileText className="h-3.5 w-3.5" />
+                  Ver comprobante PDF
+                </Button>
+              )}
             </div>
           </div>
         )}
       </GlassCard>
 
-      {/* Vista Previa Estilo Apple Wallet Pass */}
-      <div className="space-y-6 lg:sticky lg:top-24 lg:self-start lg:col-span-5">
+      {/* Vista Previa Estilo Energy Pass */}
+      <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
         <GlassCard>
           <PanelHeader
             title="Vista previa del vale"
@@ -442,58 +474,61 @@ export function RegistrarPage() {
             }
           />
 
-          <div className="relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#0A84FF] via-[#0066CC] to-[#4338CA] p-6 text-white shadow-xl">
-            <div className="flex items-start justify-between">
+          <div className="energy-surface relative overflow-hidden rounded-[22px] p-6 text-white shadow-xl">
+            <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-orange-500/25 blur-2xl" />
+            <div className="relative z-10 flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/75">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange-300/90">
                   Logística360 · Vale Combustible
                 </span>
                 <div className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums">
                   {resultado?.codigoVale ?? 'AAAAMMNNNN'}
                 </div>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/20 text-orange-300 ring-1 ring-orange-400/30">
                 <Fuel className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="mt-6 space-y-2.5 border-t border-white/20 pt-4 text-xs">
+            <div className="relative z-10 mt-6 space-y-2.5 border-t border-white/15 pt-4 text-xs">
               <div className="flex justify-between gap-2">
-                <span className="text-white/70">Grifo</span>
+                <span className="text-slate-400">Grifo</span>
                 <span className="truncate font-semibold">{proveedorNombre}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-white/70">Contrato</span>
+                <span className="text-slate-400">Contrato</span>
                 <span className="font-semibold">{contratoEfectivo}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-white/70">Combustible</span>
+                <span className="text-slate-400">Combustible</span>
                 <span className="truncate font-semibold">
                   {suministroObj ? suministroObj.nombre : 'Por seleccionar'}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-white/70">Chofer emisor</span>
+                <span className="text-slate-400">Chofer emisor</span>
                 <span className="truncate font-semibold">{choferNombre}</span>
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-black/20 p-3.5 text-center backdrop-blur-sm">
+            <div className="relative z-10 mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-black/25 p-3.5 text-center backdrop-blur-sm">
               <div>
-                <div className="text-[10px] text-white/70">Galones</div>
+                <div className="text-[10px] text-slate-400">Galones</div>
                 <div className="mt-0.5 text-sm font-bold tabular-nums">
                   {cantidadEmitida ? numero(cantidadEmitida) : '0.00'}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-white/70">Precio / gal</div>
+                <div className="text-[10px] text-slate-400">Precio / gal</div>
                 <div className="mt-0.5 text-sm font-bold tabular-nums">
                   {precio ? moneda(precio) : 'S/ 0.00'}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-white/70">Estimado</div>
-                <div className="mt-0.5 text-sm font-bold tabular-nums">{moneda(estimado)}</div>
+                <div className="text-[10px] text-slate-400">Estimado</div>
+                <div className="mt-0.5 text-sm font-bold tabular-nums text-orange-300">
+                  {moneda(estimado)}
+                </div>
               </div>
             </div>
           </div>
@@ -501,7 +536,7 @@ export function RegistrarPage() {
 
         <InfoRuleBox
           title="Reglas de Emisión"
-          tone="blue"
+          tone="orange"
           rules={[
             'El código correlativo y la fecha de emisión se asignan automáticamente al confirmar.',
             'Solo personal activo con cargo Chofer Operativo puede emitir vales.',

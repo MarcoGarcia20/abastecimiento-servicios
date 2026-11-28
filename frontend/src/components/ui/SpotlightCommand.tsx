@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Search } from 'lucide-react'
+import { ArrowRight, Lock, Search } from 'lucide-react'
 import type { Vale } from '@/types/vale'
 import { NAV_ITEMS } from '@/components/layout/navConfig'
+import { useAuth } from '@/app/AuthContext'
+import { useToast } from '@/app/ToastContext'
+import { MODULE_OWNERS } from '@/lib/permissions'
 import { EstadoBadge } from './Primitives'
-import { moneda } from '@/lib/formatters'
+import { cn, moneda } from '@/lib/formatters'
 
 export function SpotlightCommand({
   open,
@@ -20,6 +23,8 @@ export function SpotlightCommand({
 }) {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
+  const { canAccess } = useAuth()
+  const { notify } = useToast()
 
   useEffect(() => {
     if (open) setQuery('')
@@ -69,13 +74,13 @@ export function SpotlightCommand({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
+        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh] sm:pt-[12vh]">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
           />
 
           <motion.div
@@ -83,15 +88,15 @@ export function SpotlightCommand({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="relative z-10 w-full max-w-xl overflow-hidden rounded-[22px] border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
+            className="relative z-10 w-full max-w-xl overflow-hidden rounded-[22px] border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#14171F]/95"
           >
             <div className="flex items-center gap-3 border-b border-slate-200/70 px-4 py-3.5 dark:border-white/10">
-              <Search className="h-5 w-5 text-slate-400" />
+              <Search className="h-5 w-5 text-orange-500" />
               <input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar servicio o vale por código, ticket TCK, factura..."
+                placeholder="Buscar módulo o vale por código, ticket TCK, factura..."
                 className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
               />
               <kbd className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 dark:border-white/10">
@@ -103,23 +108,37 @@ export function SpotlightCommand({
               {filteredNav.length > 0 && (
                 <div>
                   <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Servicios y módulos
+                    Módulos del sistema
                   </div>
                   <div className="space-y-1">
                     {filteredNav.map((item) => {
                       const Icon = item.icon
+                      const allowed = canAccess(item.id)
                       return (
                         <button
                           key={item.path}
                           type="button"
                           onClick={() => {
+                            if (!allowed) {
+                              notify(
+                                'Usted no tiene permiso para esta operación',
+                                'error',
+                                `El módulo "${item.label}" está reservado para: ${MODULE_OWNERS[item.id]}.`,
+                              )
+                              return
+                            }
                             navigate(item.path)
                             onClose()
                           }}
-                          className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left transition hover:bg-blue-500/10"
+                          className={cn(
+                            'flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition',
+                            allowed
+                              ? 'cursor-pointer hover:bg-orange-500/10'
+                              : 'cursor-not-allowed opacity-60 hover:bg-rose-500/10',
+                          )}
                         >
                           <div className="flex items-center gap-3">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F2F0EA] text-slate-700 dark:bg-[#1C202B] dark:text-slate-200">
                               <Icon className="h-4 w-4" />
                             </span>
                             <div>
@@ -127,11 +146,15 @@ export function SpotlightCommand({
                                 {item.label}
                               </div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {item.tag}
+                                {allowed ? item.tag : `Reservado · ${MODULE_OWNERS[item.id]}`}
                               </div>
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-slate-400" />
+                          {allowed ? (
+                            <ArrowRight className="h-4 w-4 text-slate-400" />
+                          ) : (
+                            <Lock className="h-3.5 w-3.5 text-rose-500" />
+                          )}
                         </button>
                       )
                     })}
@@ -153,20 +176,20 @@ export function SpotlightCommand({
                           onSelectVale(v)
                           onClose()
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left transition hover:bg-blue-500/10"
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-orange-500/10"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <span className="font-mono text-xs font-bold tabular-nums text-slate-900 dark:text-white">
                             {v.codigoVale}
                           </span>
                           <EstadoBadge estado={v.estadoVale} />
                           {v.ticket && (
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                               {v.ticket}
                             </span>
                           )}
                         </div>
-                        <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                        <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300">
                           {v.importe != null ? moneda(v.importe) : `${v.cantidadEmitida} gal`}
                         </span>
                       </button>

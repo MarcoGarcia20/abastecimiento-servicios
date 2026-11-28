@@ -17,6 +17,7 @@ import { Button, EstadoBadge } from './Primitives'
 import { fechaDetallada, getEstadoMeta, moneda, numero } from '@/lib/formatters'
 import { valesService } from '@/services/valesService'
 import { useToast } from '@/app/ToastContext'
+import { useAuth } from '@/app/AuthContext'
 
 export function ValeDrawer({
   vale,
@@ -27,6 +28,7 @@ export function ValeDrawer({
 }) {
   const navigate = useNavigate()
   const { notify } = useToast()
+  const { canAccess } = useAuth()
   const [downloadingPdf, setDownloadingPdf] = useState(false)
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function ValeDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs"
           />
 
           <motion.aside
@@ -76,12 +78,12 @@ export function ValeDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-            className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
+            className="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#14171F]/98"
           >
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-200/70 px-6 py-5 dark:border-white/10">
-              <div>
-                <div className="flex items-center gap-2.5">
+            <div className="flex items-start justify-between border-b border-slate-200/70 px-5 py-4 sm:px-6 sm:py-5 dark:border-white/10">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-lg font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
                     Vale #{vale.codigoVale}
                   </span>
@@ -102,41 +104,44 @@ export function ValeDrawer({
             </div>
 
             {/* Body */}
-            <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-              {/* Tarjeta resumen importe */}
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A84FF] via-[#0066CC] to-[#4338CA] p-5 text-white shadow-lg">
-                <div className="flex items-start justify-between">
+            <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+              {/* Tarjeta resumen importe (Energía & Precisión) */}
+              <div className="energy-surface relative overflow-hidden rounded-2xl p-5 text-white shadow-lg">
+                <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-orange-500/25 blur-2xl" />
+                <div className="relative z-10 flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-white/75">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-orange-300/90">
                       Combustible y Contrato
                     </span>
                     <div className="mt-1 text-lg font-bold">{vale.idSuministro}</div>
-                    <div className="mt-0.5 text-xs text-white/80">
+                    <div className="mt-0.5 text-xs text-slate-300">
                       Contrato: {vale.nroContrato || 'Sin contrato (Lista)'} · RUC {vale.codProveedor}
                     </div>
                   </div>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur-md">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 text-orange-300 ring-1 ring-orange-400/30">
                     <Fuel className="h-5 w-5" />
                   </div>
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-3 border-t border-white/20 pt-4 text-xs">
+                <div className="relative z-10 mt-5 grid grid-cols-3 gap-3 border-t border-white/15 pt-4 text-xs">
                   <div>
-                    <div className="text-white/70">Autorizado</div>
+                    <div className="text-slate-400">Autorizado</div>
                     <div className="mt-0.5 text-sm font-bold tabular-nums">
                       {numero(vale.cantidadEmitida)} gal
                     </div>
                   </div>
                   <div>
-                    <div className="text-white/70">Consumido</div>
+                    <div className="text-slate-400">Consumido</div>
                     <div className="mt-0.5 text-sm font-bold tabular-nums">
                       {vale.cantidadConsumida != null ? `${numero(vale.cantidadConsumida)} gal` : '—'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-white/70">Importe Real</div>
-                    <div className="mt-0.5 text-sm font-bold tabular-nums">
-                      {vale.importe != null ? moneda(vale.importe) : moneda(vale.cantidadEmitida * vale.precio)}
+                    <div className="text-slate-400">Importe Real</div>
+                    <div className="mt-0.5 text-sm font-bold tabular-nums text-orange-300">
+                      {vale.importe != null
+                        ? moneda(vale.importe)
+                        : moneda(vale.cantidadEmitida * vale.precio)}
                     </div>
                   </div>
                 </div>
@@ -220,7 +225,7 @@ export function ValeDrawer({
               </div>
 
               {/* Observaciones / Metadata */}
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs dark:border-white/10 dark:bg-slate-800/50">
+              <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/80 p-4 text-xs dark:border-white/10 dark:bg-[#1C202B]/70">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <span className="text-slate-400">Zonal / Localidad</span>
@@ -256,15 +261,15 @@ export function ValeDrawer({
               </div>
             </div>
 
-            {/* Footer Acciones Rápidas */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-6 py-4 dark:border-white/10">
+            {/* Footer Acciones Rápidas (filtradas por permiso del rol activo) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 px-5 py-4 sm:px-6 dark:border-white/10">
               <Button variant="secondary" size="sm" onClick={descargarPdf} loading={downloadingPdf}>
                 <FileDown className="h-4 w-4" />
                 Descargar PDF
               </Button>
 
-              <div className="flex gap-2">
-                {vale.estadoVale === 0 && (
+              <div className="flex flex-wrap gap-2">
+                {vale.estadoVale === 0 && canAccess('autorizar') && (
                   <Button
                     size="sm"
                     onClick={() => {
@@ -276,7 +281,7 @@ export function ValeDrawer({
                     Ir a Autorizar
                   </Button>
                 )}
-                {vale.estadoVale === 1 && (
+                {vale.estadoVale === 1 && canAccess('atencion') && (
                   <Button
                     size="sm"
                     onClick={() => {
@@ -288,7 +293,7 @@ export function ValeDrawer({
                     Registrar Atención
                   </Button>
                 )}
-                {vale.estadoVale === 3 && vale.codigoFactura == null && (
+                {vale.estadoVale === 3 && vale.codigoFactura == null && canAccess('facturas') && (
                   <Button
                     size="sm"
                     onClick={() => {
@@ -329,8 +334,8 @@ function TimelineStep({
           rejected
             ? 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400'
             : done
-              ? 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-              : 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
+              ? 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-400'
+              : 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F2F0EA] text-slate-400 dark:bg-[#1C202B] dark:text-slate-500'
         }
       >
         <Icon className="h-4 w-4" />

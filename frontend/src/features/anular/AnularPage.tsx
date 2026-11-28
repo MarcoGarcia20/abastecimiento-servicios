@@ -97,7 +97,7 @@ export function AnularPage() {
                     key={item}
                     type="button"
                     onClick={() => setMotivo(item)}
-                    className="cursor-pointer rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-white/10 dark:bg-slate-800 dark:text-slate-300"
+                    className="cursor-pointer rounded-full border border-slate-200/80 bg-[#F8F7F4] px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-white/10 dark:bg-[#1C202B] dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:text-rose-300"
                   >
                     + {item}
                   </button>
@@ -137,7 +137,9 @@ export function AnularPage() {
             </div>
           </form>
 
-          {errorMsg && <ResultBanner status="error" title="No se pudo anular el vale" message={errorMsg} />}
+          {errorMsg && (
+            <ResultBanner status="error" title="No se pudo anular el vale" message={errorMsg} />
+          )}
 
           {resultado && (
             <ResultBanner
@@ -182,7 +184,7 @@ export function AnularPage() {
         />
 
         {isLoading ? (
-          <div className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/70" />
+          <div className="h-28 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
         ) : anulables.length === 0 ? (
           <EmptyState
             icon={Ban}
@@ -190,9 +192,9 @@ export function AnularPage() {
             description="No hay vales en estado 0 (Emitido) o 1 (Autorizado) disponibles actualmente."
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+            <table className="w-full min-w-[600px] text-left text-xs">
+              <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Código</th>
                   <th className="px-4 py-3">Estado</th>
@@ -209,7 +211,7 @@ export function AnularPage() {
                     className={
                       codigoVale === v.codigoVale
                         ? 'bg-rose-500/8'
-                        : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                        : 'hover:bg-orange-500/[0.04] dark:hover:bg-white/[0.03]'
                     }
                   >
                     <td className="px-4 py-3 font-mono font-bold tabular-nums">{v.codigoVale}</td>
@@ -218,7 +220,9 @@ export function AnularPage() {
                     </td>
                     <td className="px-4 py-3 tabular-nums">{v.codProveedor}</td>
                     <td className="px-4 py-3">{v.idSuministro}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{numero(v.cantidadEmitida)} gal</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {numero(v.cantidadEmitida)} gal
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         size="sm"

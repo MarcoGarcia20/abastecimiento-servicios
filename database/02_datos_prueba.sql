@@ -205,3 +205,13 @@ INSERT INTO public.logis_vales (
 -- === VALES ANULADOS (4) — Historial de anulaciones ===
 ('2026110027', '01', '02', '20100032458', 'CTR-202601', '99999999', '2026-11-15 15:00:00', 'COMB-001', 10.00, 17.80, '90211101', 1, 4, 'Vale autorizado anulado antes de atención', NULL, NULL, NULL, NULL, NULL, '99999999', '40889900', '2026-11-15 15:15:00', NULL, 'La unidad móvil no realizó el recorrido programado', NULL, '2026-11-15 15:40:00', false, true),
 ('2026110028', '02', '08', '20102995946', NULL, '41223344', '2026-11-19 14:10:00', 'COMB-002', 12.00, 16.20, '90211214', 2, 4, 'Vale sin contrato anulado en emisión', NULL, NULL, NULL, NULL, NULL, '41223344', NULL, NULL, NULL, 'Vehículo ingresó a mantenimiento preventivo', NULL, '2026-11-19 14:35:00', false, true);
+
+-- 13. CUENTAS DE USUARIO DEMO (Contraseña para todas las cuentas demo: 123456, cifrada con BCrypt)
+INSERT INTO public.usuario_sistema (dni, correo, password_hash, activo) VALUES
+('99999999', 'carlos.garcia@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true),
+('41223344', 'juan.perez@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true),
+('45667788', 'mario.santos@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true),
+('40112233', 'roberto.sandoval@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true),
+('40889900', 'elena.castillo@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true),
+('42334455', 'luis.bances@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true),
+('43445566', 'ana.rojas@logistica360.com', '$2a$10$zL3bTyGq0G3fPDea0T2nbue66KbZZte0kh9Nd/8wLUmFeBYhBu29.', true);

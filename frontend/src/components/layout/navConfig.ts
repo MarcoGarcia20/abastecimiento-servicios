@@ -9,9 +9,10 @@ import {
   Receipt,
   type LucideIcon,
 } from 'lucide-react'
+import type { ModuleId } from '@/types/auth'
 
 export interface NavItem {
-  id: string
+  id: ModuleId
   path: string
   label: string
   group: 'general' | 'ciclo' | 'control'
@@ -22,8 +23,8 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   {
-    id: 'dashboard',
-    path: '/',
+    id: 'panel',
+    path: '/panel',
     label: 'Panel principal',
     group: 'general',
     tag: 'VISIÓN GENERAL',

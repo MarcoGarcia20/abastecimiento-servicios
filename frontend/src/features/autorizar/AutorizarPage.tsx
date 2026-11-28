@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, CheckCircle2, RefreshCw, ShieldCheck, UserCheck } from 'lucide-react'
+import { ArrowRight, CheckCircle2, FileText, Lock, RefreshCw, ShieldCheck, UserCheck } from 'lucide-react'
 import { useCatalogosMaestros, useInvalidateVales, useVales } from '@/hooks/useVales'
 import { valesService } from '@/services/valesService'
+import { useAuth } from '@/app/AuthContext'
 import { useToast } from '@/app/ToastContext'
 import type { AutorizarValeResponse, Vale } from '@/types/vale'
 import {
@@ -22,16 +23,18 @@ import { fechaHora, moneda, numero } from '@/lib/formatters'
 export function AutorizarPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const { user, canAccess } = useAuth()
   const { notify } = useToast()
   const invalidateVales = useInvalidateVales()
 
   const { data: vales = [], isLoading, isFetching, refetch } = useVales()
   const { jefes } = useCatalogosMaestros()
 
+  const isJefeLogueado = user?.codCargo === 'JEFE' && Boolean(user?.dni)
   const emitidos = vales.filter((v) => v.estadoVale === 0 && v.estado)
 
   const [selectedCodigo, setSelectedCodigo] = useState(searchParams.get('codigo') || '')
-  const [dniAutorizador, setDniAutorizador] = useState('')
+  const [dniAutorizador, setDniAutorizador] = useState(() => (isJefeLogueado ? user!.dni : ''))
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [resultado, setResultado] = useState<AutorizarValeResponse | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -42,13 +45,17 @@ export function AutorizarPage() {
   }))
 
   useEffect(() => {
-    if (!dniAutorizador && jefeOptions.length > 0) {
+    if (isJefeLogueado && user?.dni) {
+      setDniAutorizador(user.dni)
+    } else if (!dniAutorizador && jefeOptions.length > 0) {
       setDniAutorizador(jefeOptions[0].value)
     }
-  }, [dniAutorizador, jefeOptions])
+  }, [isJefeLogueado, user?.dni, dniAutorizador, jefeOptions])
 
   const selectedVale: Vale | undefined = emitidos.find((v) => v.codigoVale === selectedCodigo)
-  const selectedJefe = jefes.data?.find((j) => j.codigo === dniAutorizador)
+  const autorizadorNombre = isJefeLogueado
+    ? user?.nombreCompleto ?? ''
+    : jefes.data?.find((j) => j.codigo === dniAutorizador)?.nombre ?? ''
 
   const mutation = useMutation({
     mutationFn: valesService.autorizarVale,
@@ -79,14 +86,35 @@ export function AutorizarPage() {
           />
 
           <div className="space-y-5">
-            {/* Selector visual de Jefes */}
+            {/* Jefe Autorizador */}
             <div>
-              <label className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                <UserCheck className="h-4 w-4 text-[#0071E3]" />
-                Jefe que autoriza el vale <span className="text-rose-500">*</span>
+              <label className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span className="flex items-center gap-2">
+                  <UserCheck className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                  Jefe que autoriza el vale <span className="text-rose-500">*</span>
+                </span>
+                {isJefeLogueado && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                    <Lock className="h-3 w-3" /> Firma activa
+                  </span>
+                )}
               </label>
 
-              {jefeOptions.length > 0 ? (
+              {isJefeLogueado ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/8 px-4 py-3 text-xs">
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-white">
+                      {user?.nombreCompleto}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Jefe de Área autenticado · DNI {user?.dni}
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                    Autorizador verificado
+                  </span>
+                </div>
+              ) : jefeOptions.length > 0 ? (
                 <SegmentedControl
                   value={dniAutorizador}
                   onChange={setDniAutorizador}
@@ -96,7 +124,7 @@ export function AutorizarPage() {
                 <div className="text-xs text-slate-400">Cargando jefes disponibles...</div>
               )}
               <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                Pueden existir varios jefes en la organización, pero un único jefe aprueba cada vale.
+                Cada vale recibe una firma única con el DNI del Jefe de Área responsable.
               </p>
             </div>
 
@@ -114,7 +142,7 @@ export function AutorizarPage() {
             </div>
 
             {selectedVale && (
-              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-blue-200/70 bg-blue-50/70 p-4 text-xs sm:grid-cols-4 dark:border-blue-500/20 dark:bg-blue-500/10">
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-orange-200/80 bg-orange-50/75 p-4 text-xs sm:grid-cols-4 dark:border-orange-500/20 dark:bg-orange-500/10">
                 <div>
                   <span className="text-slate-500 dark:text-slate-400">Chofer Emisor</span>
                   <div className="mt-0.5 font-bold tabular-nums text-slate-900 dark:text-white">
@@ -135,7 +163,7 @@ export function AutorizarPage() {
                 </div>
                 <div>
                   <span className="text-slate-500 dark:text-slate-400">Monto Est.</span>
-                  <div className="mt-0.5 font-bold tabular-nums text-[#0071E3] dark:text-[#38BDF8]">
+                  <div className="mt-0.5 font-bold tabular-nums text-orange-600 dark:text-orange-400">
                     {moneda(selectedVale.cantidadEmitida * selectedVale.precio)}
                   </div>
                 </div>
@@ -164,7 +192,9 @@ export function AutorizarPage() {
             </div>
           </div>
 
-          {errorMsg && <ResultBanner status="error" title="No se pudo autorizar" message={errorMsg} />}
+          {errorMsg && (
+            <ResultBanner status="error" title="No se pudo autorizar" message={errorMsg} />
+          )}
 
           {resultado && (
             <div className="space-y-3">
@@ -179,14 +209,21 @@ export function AutorizarPage() {
                 ]}
               />
               <div className="flex justify-end">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => navigate(`/atencion?codigo=${resultado.codigoVale}`)}
-                >
-                  Continuar a Registrar Atención
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                {canAccess('atencion') ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => navigate(`/atencion?codigo=${resultado.codigoVale}`)}
+                  >
+                    Continuar a Registrar Atención
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => navigate('/pdf')}>
+                    <FileText className="h-3.5 w-3.5" />
+                    Ver comprobante PDF
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -197,7 +234,7 @@ export function AutorizarPage() {
           <PanelHeader title="Control jerárquico y seguridad" />
           <InfoRuleBox
             title="Reglas de Autorización"
-            tone="blue"
+            tone="amber"
             rules={[
               'Solo se aprueban vales activos en estado 0 (EMITIDO).',
               'Únicamente un Jefe de Área autorizado puede aprobar la emisión del vale.',
@@ -222,7 +259,7 @@ export function AutorizarPage() {
         />
 
         {isLoading ? (
-          <div className="h-32 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/70" />
+          <div className="h-32 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
         ) : emitidos.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}
@@ -230,9 +267,9 @@ export function AutorizarPage() {
             description="Todos los vales emitidos ya fueron aprobados o procesados."
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Código</th>
                   <th className="px-4 py-3">Chofer (DNI)</th>
@@ -251,8 +288,8 @@ export function AutorizarPage() {
                       key={v.codigoVale}
                       className={
                         isSel
-                          ? 'bg-blue-500/10'
-                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                          ? 'bg-orange-500/10'
+                          : 'hover:bg-orange-500/[0.04] dark:hover:bg-white/[0.03]'
                       }
                     >
                       <td className="px-4 py-3 font-mono font-bold tabular-nums text-slate-900 dark:text-white">
@@ -264,7 +301,9 @@ export function AutorizarPage() {
                         <div className="text-[11px] text-slate-400">{v.nroContrato || 'S/C'}</div>
                       </td>
                       <td className="px-4 py-3">{v.idSuministro}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{numero(v.cantidadEmitida)} gal</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {numero(v.cantidadEmitida)} gal
+                      </td>
                       <td className="px-4 py-3">
                         <EstadoBadge estado={v.estadoVale} />
                       </td>
@@ -290,7 +329,7 @@ export function AutorizarPage() {
         open={confirmOpen}
         title="Confirmar autorización"
         message={`¿Autorizar el vale ${selectedCodigo}?`}
-        detail={`Jefe autorizador: ${selectedJefe?.nombre ?? ''} (DNI ${dniAutorizador}) · Chofer emisor: DNI ${selectedVale?.codTrabajador ?? ''}`}
+        detail={`Jefe autorizador: ${autorizadorNombre} (DNI ${dniAutorizador}) · Chofer emisor: DNI ${selectedVale?.codTrabajador ?? ''}`}
         confirmLabel="Sí, autorizar vale"
         loading={mutation.isPending}
         onCancel={() => setConfirmOpen(false)}

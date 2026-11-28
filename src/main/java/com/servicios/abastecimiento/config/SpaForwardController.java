@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class SpaForwardController {
 
     @GetMapping({
+            "/login",
+            "/register",
+            "/panel",
             "/registrar",
             "/autorizar",
             "/atencion",

@@ -15,8 +15,7 @@
       ;(function () {
         try {
           var saved = localStorage.getItem('logistica360-theme')
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-          var isDark = saved ? saved === 'dark' : prefersDark
+          var isDark = saved === 'dark'
           document.documentElement.classList.toggle('dark', isDark)
         } catch (e) {}
       })()

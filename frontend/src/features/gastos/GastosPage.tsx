@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -17,6 +18,7 @@ import {
   Button,
   EmptyState,
   GlassCard,
+  KpiCard,
   PanelHeader,
   ResultBanner,
 } from '@/components/ui/Primitives'
@@ -95,7 +97,7 @@ export function GastosPage() {
         />
 
         <div className="flex flex-wrap items-end gap-4">
-          <div className="w-36">
+          <div className="w-32 sm:w-36">
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Año
             </label>
@@ -109,7 +111,7 @@ export function GastosPage() {
             />
           </div>
 
-          <div className="w-56">
+          <div className="min-w-[200px] flex-1 sm:max-w-xs">
             <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Mes (Opcional)
             </label>
@@ -137,116 +139,106 @@ export function GastosPage() {
         )}
       </GlassCard>
 
-      {/* KPIs */}
+      {/* KPIs reciclados */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: mes ? `Gasto ${MESES_LARGOS[mes - 1]}` : `Gasto ${anio}`,
-            val: totalPeriodo,
-            fmt: moneda,
-            icon: Receipt,
-            color: 'bg-blue-500/12 text-[#0071E3] dark:text-[#38BDF8]',
-          },
-          {
-            label: 'Galones Usados',
-            val: galonesPeriodo,
-            fmt: (v: number) => `${numero(v)} gal`,
-            icon: Droplets,
-            color: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300',
-          },
-          {
-            label: 'Vales Usados',
-            val: valesPeriodo,
-            fmt: (v: number) => String(Math.round(v)),
-            icon: Fuel,
-            color: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300',
-          },
-          {
-            label: `Total Anual ${anio}`,
-            val: Number(anual?.importeTotal || 0),
-            fmt: moneda,
-            icon: BarChart3,
-            color: 'bg-amber-500/12 text-amber-600 dark:text-amber-300',
-          },
-        ].map((kpi) => {
-          const Icon = kpi.icon
-          return (
-            <GlassCard key={kpi.label} hoverLift className="p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    {kpi.label}
-                  </span>
-                  <div className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                    <AnimatedNumber value={kpi.val} format={kpi.fmt} />
-                  </div>
-                </div>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${kpi.color}`}>
-                  <Icon className="h-5 w-5" />
-                </span>
-              </div>
-            </GlassCard>
-          )
-        })}
+        <KpiCard
+          label={mes ? `Gasto ${MESES_LARGOS[mes - 1]}` : `Gasto ${anio}`}
+          value={<AnimatedNumber value={totalPeriodo} format={moneda} />}
+          tone="orange"
+          icon={Receipt}
+        />
+        <KpiCard
+          label="Galones Usados"
+          value={<AnimatedNumber value={galonesPeriodo} format={(v) => `${numero(v)} gal`} />}
+          tone="teal"
+          icon={Droplets}
+        />
+        <KpiCard
+          label="Vales Usados"
+          value={<AnimatedNumber value={valesPeriodo} format={(v) => String(Math.round(v))} />}
+          tone="sky"
+          icon={Fuel}
+        />
+        <KpiCard
+          label={`Total Anual ${anio}`}
+          value={<AnimatedNumber value={Number(anual?.importeTotal || 0)} format={moneda} />}
+          tone="amber"
+          icon={BarChart3}
+        />
       </div>
 
-      {/* Gráfico Recharts Ancho Completo */}
+      {/* Gráfico Recharts Energía & Precisión */}
       <GlassCard>
         <PanelHeader
           title={`Evolución mensual de gasto (${anio})`}
           subtitle="Pasa el cursor sobre cada barra para ver importe, galones y vales"
         />
 
-        <div className="h-72 w-full">
+        <div className="h-64 w-full sm:h-72">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
               <defs>
-                <linearGradient id="barCupertino" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0A84FF" />
-                  <stop offset="100%" stopColor="#4F46E5" />
+                <linearGradient id="barEnergy" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#FB923C" />
+                  <stop offset="100%" stopColor="#EA580C" />
+                </linearGradient>
+                <linearGradient id="barHighlight" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#14B8A6" />
+                  <stop offset="100%" stopColor="#0D9488" />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke={isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.07)'}
+                stroke={isDark ? 'rgba(255,255,255,0.07)' : 'rgba(20,21,25,0.07)'}
               />
               <XAxis
                 dataKey="mesNombre"
-                tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }}
+                tick={{ fill: isDark ? '#9ca3af' : '#64748b', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }}
+                tick={{ fill: isDark ? '#9ca3af' : '#64748b', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v) => `S/${v}`}
               />
               <Tooltip
-                cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,113,227,0.05)' }}
+                cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(234,88,12,0.06)' }}
                 contentStyle={{
                   borderRadius: '14px',
                   border: isDark
                     ? '1px solid rgba(255,255,255,0.12)'
-                    : '1px solid rgba(15,23,42,0.08)',
-                  backgroundColor: isDark ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.94)',
-                  color: isDark ? '#f8fafc' : '#0f172a',
+                    : '1px solid rgba(20,21,25,0.08)',
+                  backgroundColor: isDark ? 'rgba(20,23,31,0.95)' : 'rgba(255,255,255,0.96)',
+                  color: isDark ? '#f8fafc' : '#141519',
                   fontSize: '12px',
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+                  boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
                 }}
                 formatter={(value: unknown, name: unknown) => [
                   name === 'importe' ? moneda(Number(value)) : `${numero(Number(value))} gal`,
                   name === 'importe' ? 'Importe' : 'Galones',
                 ]}
               />
-              <Bar dataKey="importe" fill="url(#barCupertino)" radius={[8, 8, 2, 2]} maxBarSize={48} />
+              <Bar dataKey="importe" radius={[8, 8, 2, 2]} maxBarSize={48}>
+                {chartData.map((entry) => (
+                  <Cell
+                    key={entry.mesNumero}
+                    fill={
+                      mes != null && entry.mesNumero === mes
+                        ? 'url(#barHighlight)'
+                        : 'url(#barEnergy)'
+                    }
+                  />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
       </GlassCard>
 
-      {/* Tablas Desglose lado a lado sin recorte */}
+      {/* Tablas Desglose */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GlassCard>
           <PanelHeader
@@ -261,9 +253,9 @@ export function GastosPage() {
               description="No hay vales usados en el período consultado."
             />
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+              <table className="w-full min-w-[360px] text-left text-xs">
+                <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Suministro</th>
                     <th className="px-4 py-3 text-right">Vales</th>
@@ -281,7 +273,7 @@ export function GastosPage() {
                       <td className="px-4 py-3 text-right tabular-nums">
                         {numero(s.galonesConsumidos)}
                       </td>
-                      <td className="px-4 py-3 text-right font-bold tabular-nums text-[#0071E3] dark:text-[#38BDF8]">
+                      <td className="px-4 py-3 text-right font-bold tabular-nums text-orange-600 dark:text-orange-400">
                         {moneda(s.importeTotal)}
                       </td>
                     </tr>
@@ -305,9 +297,9 @@ export function GastosPage() {
               description="No se registraron consumos en los meses seleccionados."
             />
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200/70 dark:border-white/10">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200/75 dark:border-white/10">
+              <table className="w-full min-w-[360px] text-left text-xs">
+                <thead className="bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-[#1C202B] dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3">Mes</th>
                     <th className="px-4 py-3 text-right">Vales</th>
@@ -325,7 +317,7 @@ export function GastosPage() {
                       <td className="px-4 py-3 text-right tabular-nums">
                         {numero(x.galonesConsumidos)}
                       </td>
-                      <td className="px-4 py-3 text-right font-bold tabular-nums text-[#0071E3] dark:text-[#38BDF8]">
+                      <td className="px-4 py-3 text-right font-bold tabular-nums text-orange-600 dark:text-orange-400">
                         {moneda(x.importeTotal)}
                       </td>
                     </tr>

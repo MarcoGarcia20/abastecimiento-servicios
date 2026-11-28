@@ -22,6 +22,55 @@ export function GlassCard({ children, className, hoverLift = false }: GlassCardP
   )
 }
 
+/* ---------- KpiCard (Recycled across Panel & Gastos) ---------- */
+export type KpiTone = 'orange' | 'amber' | 'teal' | 'sky' | 'rose'
+
+const KPI_TONE_CLASSES: Record<KpiTone, string> = {
+  orange: 'bg-orange-500/12 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400',
+  amber: 'bg-amber-500/12 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
+  teal: 'bg-teal-500/12 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300',
+  sky: 'bg-sky-500/12 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
+  rose: 'bg-rose-500/12 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
+}
+
+export function KpiCard({
+  label,
+  value,
+  sub,
+  tone = 'orange',
+  icon: Icon,
+}: {
+  label: string
+  value: ReactNode
+  sub?: string
+  tone?: KpiTone
+  icon: React.ComponentType<{ className?: string }>
+}) {
+  return (
+    <GlassCard hoverLift className="p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          {label}
+        </div>
+        <span
+          className={cn(
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+            KPI_TONE_CLASSES[tone],
+          )}
+        >
+          <Icon className="h-4 w-4" />
+        </span>
+      </div>
+      <div className="mt-2 whitespace-nowrap text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+        {value}
+      </div>
+      {sub && (
+        <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">{sub}</p>
+      )}
+    </GlassCard>
+  )
+}
+
 /* ---------- PanelHeader ---------- */
 export function PanelHeader({
   title,
@@ -33,7 +82,7 @@ export function PanelHeader({
   action?: ReactNode
 }) {
   return (
-    <div className="mb-5 flex items-start justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-[16px] font-semibold tracking-tight text-slate-900 dark:text-white">
           {title}
@@ -69,11 +118,11 @@ export function Button({
 }: ButtonProps) {
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-gradient-to-b from-[#0A84FF] to-[#0066CC] text-white shadow-[0_6px_18px_-4px_rgba(0,113,227,0.45)] hover:brightness-105 dark:shadow-[0_6px_20px_-4px_rgba(10,132,255,0.4)]',
+      'bg-gradient-to-b from-orange-500 to-orange-600 text-white shadow-[0_6px_18px_-4px_rgba(234,88,12,0.5)] hover:brightness-105 dark:shadow-[0_6px_20px_-4px_rgba(249,115,22,0.45)]',
     secondary:
-      'bg-white text-slate-700 border border-slate-200/90 shadow-xs hover:bg-slate-50 dark:bg-slate-800/90 dark:text-slate-200 dark:border-white/10 dark:hover:bg-slate-800',
+      'bg-white text-slate-700 border border-slate-200/90 shadow-xs hover:bg-slate-50 dark:bg-[#1C202B] dark:text-slate-200 dark:border-white/10 dark:hover:bg-[#232836]',
     danger:
-      'bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-[0_6px_18px_-4px_rgba(225,29,72,0.4)] hover:brightness-105',
+      'bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-[0_6px_18px_-4px_rgba(225,29,72,0.42)] hover:brightness-105',
     ghost:
       'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10',
   }
@@ -113,21 +162,21 @@ export function EstadoBadge({ estado }: { estado: number | null | undefined }) {
       'bg-amber-500/12 text-amber-700 ring-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25',
     blue: 'bg-sky-500/12 text-sky-700 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25',
     emerald:
-      'bg-emerald-500/12 text-emerald-700 ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-400/25',
+      'bg-teal-500/12 text-teal-700 ring-teal-500/25 dark:bg-teal-400/15 dark:text-teal-300 dark:ring-teal-400/25',
     rose: 'bg-rose-500/12 text-rose-700 ring-rose-500/25 dark:bg-rose-400/15 dark:text-rose-300 dark:ring-rose-400/25',
   }
 
   const dotClasses = {
     amber: 'bg-amber-500',
     blue: 'bg-sky-500',
-    emerald: 'bg-emerald-500',
+    emerald: 'bg-teal-500',
     rose: 'bg-rose-500',
   }
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
         toneClasses[meta.tone],
       )}
     >
@@ -177,7 +226,7 @@ export function AnimatedNumber({
   return <span className="tabular-nums">{format(display)}</span>
 }
 
-/* ---------- SegmentedControl (Apple pill sliding indicator via layoutId) ---------- */
+/* ---------- SegmentedControl ---------- */
 export interface SegmentOption<T extends string> {
   value: T
   label: string
@@ -200,7 +249,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-[14px] border border-slate-200/80 bg-slate-100/90 p-1 dark:border-white/10 dark:bg-slate-800/80',
+        'inline-flex flex-wrap items-center gap-1 rounded-[14px] border border-slate-200/80 bg-[#F2F0EA]/90 p-1 dark:border-white/10 dark:bg-[#1C202B]/90',
         className,
       )}
     >
@@ -222,7 +271,7 @@ export function SegmentedControl<T extends string>({
               <motion.span
                 layoutId={`seg-pill-${layoutGroup}`}
                 transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                className="absolute inset-0 rounded-[10px] bg-white shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-700 dark:ring-white/10"
+                className="absolute inset-0 rounded-[10px] bg-white shadow-sm ring-1 ring-slate-900/5 dark:bg-[#272D3C] dark:ring-white/10"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -232,7 +281,7 @@ export function SegmentedControl<T extends string>({
                   className={cn(
                     'rounded-full px-1.5 py-0.2 text-[10px] tabular-nums',
                     active
-                      ? 'bg-blue-500/15 text-blue-600 dark:bg-blue-400/20 dark:text-blue-300'
+                      ? 'bg-orange-500/15 text-orange-600 dark:bg-orange-400/20 dark:text-orange-300'
                       : 'bg-slate-200/80 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
                   )}
                 >
@@ -271,14 +320,14 @@ export function ResultBanner({
         'mt-4 rounded-2xl border p-4',
         isError
           ? 'border-rose-200 bg-rose-50/90 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200'
-          : 'border-emerald-200 bg-emerald-50/90 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100',
+          : 'border-teal-200 bg-teal-50/90 text-teal-950 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-100',
       )}
     >
       <div className="flex items-start gap-2.5">
         <Icon
           className={cn(
             'mt-0.5 h-5 w-5 shrink-0',
-            isError ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400',
+            isError ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400',
           )}
         />
         <div className="min-w-0 flex-1">
@@ -290,7 +339,7 @@ export function ResultBanner({
               {details.map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-emerald-500/15 bg-white/75 px-3 py-2 dark:bg-slate-900/60"
+                  className="rounded-xl border border-teal-500/15 bg-white/80 px-3 py-2 dark:bg-[#14171F]/70"
                 >
                   <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {item.label}
@@ -308,7 +357,7 @@ export function ResultBanner({
   )
 }
 
-/* ---------- ConfirmModal (Apple Sheet Dialog) ---------- */
+/* ---------- ConfirmModal ---------- */
 export function ConfirmModal({
   open,
   title,
@@ -352,7 +401,7 @@ export function ConfirmModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => !loading && onCancel()}
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
           />
 
           <motion.div
@@ -362,7 +411,7 @@ export function ConfirmModal({
             transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             role="dialog"
             aria-modal="true"
-            className="relative z-10 w-full max-w-md rounded-[22px] border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
+            className="relative z-10 w-full max-w-md rounded-[22px] border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#14171F]/95"
           >
             <div className="flex items-start gap-3.5">
               <div
@@ -370,7 +419,7 @@ export function ConfirmModal({
                   'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl',
                   tone === 'danger'
                     ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
-                    : 'bg-blue-500/12 text-blue-600 dark:text-blue-400',
+                    : 'bg-orange-500/12 text-orange-600 dark:text-orange-400',
                 )}
               >
                 <Icon className="h-5 w-5" />
@@ -380,7 +429,7 @@ export function ConfirmModal({
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{message}</p>
                 {detail && (
-                  <div className="mt-3 rounded-xl border border-slate-200/70 bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-600 dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-300">
+                  <div className="mt-3 rounded-xl border border-slate-200/70 bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-600 dark:border-white/10 dark:bg-[#1C202B] dark:text-slate-300">
                     {detail}
                   </div>
                 )}
@@ -410,18 +459,20 @@ export function ConfirmModal({
 export function InfoRuleBox({
   title,
   rules,
-  tone = 'blue',
+  tone = 'orange',
 }: {
   title: string
   rules: string[]
-  tone?: 'blue' | 'amber' | 'emerald' | 'rose'
+  tone?: 'orange' | 'blue' | 'amber' | 'emerald' | 'rose'
 }) {
   const palette = {
+    orange:
+      'border-orange-200/80 bg-orange-50/75 text-orange-950 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-100',
     blue: 'border-sky-200/80 bg-sky-50/75 text-sky-950 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-100',
     amber:
       'border-amber-200/80 bg-amber-50/75 text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100',
     emerald:
-      'border-emerald-200/80 bg-emerald-50/75 text-emerald-950 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-100',
+      'border-teal-200/80 bg-teal-50/75 text-teal-950 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-100',
     rose: 'border-rose-200/80 bg-rose-50/75 text-rose-950 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-100',
   }
 
@@ -431,7 +482,7 @@ export function InfoRuleBox({
         <Info className="h-4 w-4 shrink-0" />
         <span>{title}</span>
       </div>
-      <ul className="space-y-1.5 pl-5 list-disc opacity-90">
+      <ul className="list-disc space-y-1.5 pl-5 opacity-90">
         {rules.map((r) => (
           <li key={r}>{r}</li>
         ))}
@@ -453,8 +504,8 @@ export function EmptyState({
   action?: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200/90 py-12 px-6 text-center dark:border-white/10">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200/90 px-6 py-12 text-center dark:border-white/10">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F2F0EA] text-slate-400 dark:bg-[#1C202B] dark:text-slate-500">
         <Icon className="h-6 w-6" />
       </div>
       <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{title}</h3>

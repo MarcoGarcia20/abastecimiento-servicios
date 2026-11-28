@@ -2,13 +2,20 @@ package com.servicios.abastecimiento.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Habilita CORS en desarrollo para el servidor Vite (puerto 5173).
+ * Configura CORS para desarrollo (Vite :5173) y el interceptor de autorización por roles.
  */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
+
+    private final RoleAuthorizationInterceptor roleAuthorizationInterceptor;
+
+    public CorsConfig(RoleAuthorizationInterceptor roleAuthorizationInterceptor) {
+        this.roleAuthorizationInterceptor = roleAuthorizationInterceptor;
+    }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
@@ -21,5 +28,11 @@ public class CorsConfig implements WebMvcConfigurer {
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*");
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(roleAuthorizationInterceptor)
+                .addPathPatterns("/api/vales/**");
     }
 }
