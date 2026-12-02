@@ -24,7 +24,12 @@ public class WebSocketConfig implements WebSocketConfigurer {
                         "http://localhost:*",
                         "http://127.0.0.1:*",
                         "https://logistica360-82b0.onrender.com",
-                        "https://*.onrender.com"
+                        "https://*.onrender.com",
+                        "https://logistica360.me",
+                        "https://www.logistica360.me",
+                        "https://*.duckdns.org",
+                        "http://*.compute-1.amazonaws.com",
+                        "http://18.234.41.141"
                 );
     }
 
