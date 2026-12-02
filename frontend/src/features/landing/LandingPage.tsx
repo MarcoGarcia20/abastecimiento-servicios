@@ -484,10 +484,10 @@ export function LandingPage() {
 
                 <button
                   type="button"
-                  onClick={() => navigate(`/login?demo=${code}`)}
+                  onClick={() => navigate('/login')}
                   className="mt-5 flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200/90 bg-white/80 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-orange-500/60 hover:text-orange-600 dark:border-white/10 dark:bg-[#1C202B] dark:text-slate-200 dark:hover:border-orange-400/50 dark:hover:text-orange-400"
                 >
-                  <span>Entrar como {meta.short}</span>
+                  <span>Ingresar al portal</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>

@@ -27,8 +27,11 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
                     + "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.openstreetmap.org; "
                     + "media-src 'self' data: blob:; "
                     + "connect-src 'self' ws: wss:; "
-                    + "frame-ancestors 'none'; "
-                    + "object-src 'none'; "
+                    + "frame-src 'self' blob:; "
+                    + "child-src 'self' blob:; "
+                    + "worker-src 'self' blob:; "
+                    + "frame-ancestors 'self'; "
+                    + "object-src 'self' blob:; "
                     + "base-uri 'self'; "
                     + "form-action 'self'";
 
@@ -39,7 +42,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             FilterChain filterChain) throws ServletException, IOException {
 
         response.setHeader("X-Content-Type-Options", "nosniff");
-        response.setHeader("X-Frame-Options", "DENY");
+        response.setHeader("X-Frame-Options", "SAMEORIGIN");
         response.setHeader("X-XSS-Protection", "0");
         response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
         response.setHeader("Permissions-Policy", "geolocation=(self), camera=(self), microphone=(self)");

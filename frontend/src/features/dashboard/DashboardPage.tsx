@@ -27,7 +27,6 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  UserCircle2,
   Wallet,
 } from 'lucide-react'
 import { useAuth } from '@/app/AuthContext'
@@ -317,15 +316,6 @@ export function DashboardPage() {
                 <Sparkles className="h-3.5 w-3.5" />
                 {roleMeta.label}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                En vivo
-              </span>
-              {user?.dni && (
-                <span className="rounded-full border border-white/15 bg-white/8 px-2.5 py-1 font-mono text-[11px] text-slate-300">
-                  DNI {user.dni}
-                </span>
-              )}
             </div>
 
             <h2 className="mt-3 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
@@ -359,15 +349,6 @@ export function DashboardPage() {
               <span>{roleMeta.ctaLabel}</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/perfil')}
-              title="Mi perfil"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl border border-white/15 bg-white/8 text-slate-200 transition hover:bg-white/16 hover:text-white"
-            >
-              <UserCircle2 className="h-5 w-5" />
-            </button>
           </div>
         </div>
       </motion.section>

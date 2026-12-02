@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Eye, FileDown, FileText, Search } from 'lucide-react'
+import { ExternalLink, Eye, FileDown, FileText, Search } from 'lucide-react'
 import { useVales } from '@/hooks/useVales'
 import { valesService } from '@/services/valesService'
 import { useToast } from '@/app/ToastContext'
@@ -182,20 +182,43 @@ export function PdfPage() {
           subtitle="Incluye Chofer emisor, Jefe autorizador, Ticket autogenerado, consumo y factura"
           action={
             previewUrl && previewCodigo ? (
-              <Button size="sm" onClick={() => cargarPdf(previewCodigo, true)}>
-                <FileDown className="h-3.5 w-3.5" />
-                Guardar archivo
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => window.open(previewUrl, '_blank', 'noopener,noreferrer')}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Abrir PDF
+                </Button>
+                <Button size="sm" onClick={() => cargarPdf(previewCodigo, true)}>
+                  <FileDown className="h-3.5 w-3.5" />
+                  Guardar archivo
+                </Button>
+              </div>
             ) : undefined
           }
         />
 
         {previewUrl ? (
-          <iframe
-            title={`PDF Vale ${previewCodigo}`}
-            src={previewUrl}
-            className="min-h-[420px] w-full flex-1 rounded-2xl border border-slate-200/80 bg-white lg:min-h-[540px] dark:border-white/10"
-          />
+          <div className="flex flex-1 flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-orange-500/20 bg-orange-500/5 px-3 py-2 text-[11px] text-slate-600 sm:hidden dark:border-orange-400/20 dark:bg-orange-500/10 dark:text-slate-300">
+              <span>En celular, usa «Abrir PDF» para verlo a pantalla completa.</span>
+              <a
+                href={previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 font-semibold text-orange-600 underline dark:text-orange-400"
+              >
+                Abrir
+              </a>
+            </div>
+            <iframe
+              title={`PDF Vale ${previewCodigo}`}
+              src={previewUrl}
+              className="min-h-[420px] w-full flex-1 rounded-2xl border border-slate-200/80 bg-white lg:min-h-[540px] dark:border-white/10"
+            />
+          </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200/90 p-8 text-center sm:p-10 dark:border-white/10">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/12 text-orange-600 dark:text-orange-400">

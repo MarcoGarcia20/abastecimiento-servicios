@@ -37,9 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, logout, canAccess } = useAuth()
-  const { connected, onlineUsers, unreadCount, typingByCanal, setChatOpen } = useRealtime()
+  const { connected, unreadCount, typingByCanal, setChatOpen } = useRealtime()
   const { notify } = useToast()
-  const { data: vales = [], isError } = useVales()
+  const { data: vales = [] } = useVales()
   const someoneTyping = Object.values(typingByCanal).some((list) => list.length > 0)
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -296,32 +296,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-orange-500" />
             </button>
 
-            <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 dark:border-white/10">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                <span
-                  className={cn(
-                    'h-2 w-2 rounded-full',
-                    isError
-                      ? 'bg-rose-500'
-                      : connected
-                        ? 'animate-pulse bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]'
-                        : 'bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.75)]',
-                  )}
-                />
-                {isError
-                  ? 'Sin conexión'
-                  : connected
-                    ? `En vivo · ${Math.max(1, onlineUsers.length)}`
-                    : 'En línea'}
-              </div>
-
+            <div className="mt-2.5 flex justify-end border-t border-slate-200/70 pt-2 dark:border-white/10">
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Salir
+                Cerrar sesión
               </button>
             </div>
           </div>
