@@ -20,13 +20,17 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins(
-                        "http://localhost:5173",
-                        "http://127.0.0.1:5173",
-                        "http://localhost:8080",
-                        "http://127.0.0.1:8080",
-                        "http://localhost:8081",
-                        "https://logistica360-82b0.onrender.com"
+                .allowedOriginPatterns(
+                        "http://localhost:*",
+                        "http://127.0.0.1:*",
+                        "https://logistica360-82b0.onrender.com",
+                        "https://*.onrender.com",
+                        "https://logistica360.duckdns.org",
+                        "https://*.duckdns.org",
+                        "https://logistica360.me",
+                        "https://www.logistica360.me",
+                        "http://*.compute-1.amazonaws.com",
+                        "http://18.234.41.141"
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", "Accept", "X-Requested-With");
