@@ -1,4 +1,4 @@
-const CACHE_NAME = 'logistica360-pwa-v1'
+const CACHE_NAME = 'logistica360-pwa-v2'
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -16,6 +16,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
   const url = new URL(event.request.url)
+  // Nunca interceptar recursos externos (como teselas de OpenStreetMap) ni llamadas API
+  if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
 
   event.respondWith(
