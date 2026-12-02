@@ -7,6 +7,8 @@ import {
   Fuel,
   LayoutGrid,
   Receipt,
+  Settings2,
+  ShieldAlert,
   type LucideIcon,
 } from 'lucide-react'
 import type { ModuleId } from '@/types/auth'
@@ -15,7 +17,7 @@ export interface NavItem {
   id: ModuleId
   path: string
   label: string
-  group: 'general' | 'ciclo' | 'control'
+  group: 'general' | 'ciclo' | 'control' | 'admin'
   tag: string
   subtitle: string
   icon: LucideIcon
@@ -36,8 +38,8 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/registrar',
     label: 'Registrar vale',
     group: 'ciclo',
-    tag: 'EMISIÓN · CHOFER OPERATIVO',
-    subtitle: 'Emisión de vales con tarifas vigentes de contrato o lista de precios.',
+    tag: 'EMISIÓN · MAPA GPS Y QR',
+    subtitle: 'Emisión de vales eligiendo el grifo más cercano con tarifas vigentes de contrato.',
     icon: FilePlus2,
   },
   {
@@ -45,8 +47,8 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/autorizar',
     label: 'Autorizar vale',
     group: 'ciclo',
-    tag: 'APROBACIÓN · JEFATURA',
-    subtitle: 'Aprobación única de vales emitidos por un Jefe de Área autorizado.',
+    tag: 'APROBACIÓN · FIRMA DIGITAL',
+    subtitle: 'Aprobación individual o en lote con firma manuscrita digital y semáforo presupuestal.',
     icon: CheckCircle2,
   },
   {
@@ -54,8 +56,8 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/atencion',
     label: 'Registrar atención',
     group: 'ciclo',
-    tag: 'DESPACHO EN GRIFO',
-    subtitle: 'Registro del consumo real con emisión automática de ticket de atención.',
+    tag: 'DESPACHO EN GRIFO · ESCÁNER QR',
+    subtitle: 'Escaneo QR antifraude, control de odómetro, evidencia fotográfica y ticket automático.',
     icon: Fuel,
   },
   {
@@ -64,7 +66,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Asociar factura',
     group: 'control',
     tag: 'LIQUIDACIÓN CONTABLE',
-    subtitle: 'Agrupación de vales atendidos por proveedor y consulta de facturas.',
+    subtitle: 'Agrupación de vales atendidos por proveedor, consulta y exportación a Excel.',
     icon: Receipt,
   },
   {
@@ -81,8 +83,8 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/pdf',
     label: 'Generar PDF',
     group: 'control',
-    tag: 'COMPROBANTES OFICIALES',
-    subtitle: 'Vista previa y descarga oficial en formato A4 del vale de combustible.',
+    tag: 'COMPROBANTES CON QR',
+    subtitle: 'Vista previa y descarga oficial A4 con código QR verificable y firma digital.',
     icon: FileText,
   },
   {
@@ -90,8 +92,26 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/gastos',
     label: 'Consultar gastos',
     group: 'control',
-    tag: 'ANALÍTICA DE CONSUMO',
-    subtitle: 'Indicadores ejecutivos de gasto real por año, mes y tipo de combustible.',
+    tag: 'ANALÍTICA EJECUTIVA',
+    subtitle: 'Indicadores, ahorro por contratos, mapa de consumo, Excel y reporte gerencial PDF.',
     icon: BarChart3,
+  },
+  {
+    id: 'antifraude',
+    path: '/antifraude',
+    label: 'Control antifraude',
+    group: 'admin',
+    tag: 'INTELIGENCIA OPERATIVA',
+    subtitle: 'Alertas de anomalías, rendimiento km/gal por vehículo y semáforo presupuestal.',
+    icon: ShieldAlert,
+  },
+  {
+    id: 'admin',
+    path: '/admin',
+    label: 'Administración',
+    group: 'admin',
+    tag: 'GOBIERNO · ROL ADMIN',
+    subtitle: 'Gestión de usuarios y roles, grifos en mapa GPS, unidades móviles y auditoría.',
+    icon: Settings2,
   },
 ]

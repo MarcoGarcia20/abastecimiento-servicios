@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Ban,
+  Camera,
   CheckCircle2,
   FileDown,
   FileText,
   Fuel,
+  Gauge,
+  PenTool,
   Receipt,
   ShieldCheck,
   UserCheck,
@@ -14,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { Vale } from '@/types/vale'
 import { Button, EstadoBadge } from './Primitives'
+import { ValeQrCard } from '@/components/qr/ValeQrCard'
 import { fechaDetallada, getEstadoMeta, moneda, numero } from '@/lib/formatters'
 import { valesService } from '@/services/valesService'
 import { useToast } from '@/app/ToastContext'
@@ -252,6 +256,15 @@ export function ValeDrawer({
                     </p>
                   </div>
                 </div>
+                {vale.kilometraje != null && (
+                  <div className="mt-3 flex items-center gap-2 border-t border-slate-200/70 pt-3 text-slate-700 dark:border-white/10 dark:text-slate-200">
+                    <Gauge className="h-4 w-4 text-orange-500" />
+                    <span>
+                      Odómetro registrado:{' '}
+                      <strong className="tabular-nums">{numero(vale.kilometraje)} km</strong>
+                    </span>
+                  </div>
+                )}
                 {vale.observacion && (
                   <div className="mt-3 border-t border-slate-200/70 pt-3 dark:border-white/10">
                     <span className="text-slate-400">Observación:</span>
@@ -259,6 +272,60 @@ export function ValeDrawer({
                   </div>
                 )}
               </div>
+
+              {/* Firmas Digitales (Chofer + Jefe) */}
+              {(vale.firmaChofer || vale.firmaAutorizador) && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {vale.firmaChofer && (
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-white/10 dark:bg-[#1C202B]/80">
+                      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <PenTool className="h-3.5 w-3.5 text-orange-500" />
+                        Firma Chofer
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-2">
+                        <img
+                          src={vale.firmaChofer}
+                          alt="Firma digital chofer"
+                          className="mx-auto max-h-20 object-contain"
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {vale.firmaAutorizador && (
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-white/10 dark:bg-[#1C202B]/80">
+                      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <PenTool className="h-3.5 w-3.5 text-teal-500" />
+                        Firma Jefe
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white p-2">
+                        <img
+                          src={vale.firmaAutorizador}
+                          alt="Firma digital autorizador"
+                          className="mx-auto max-h-20 object-contain"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Evidencia Fotográfica del Surtidor */}
+              {vale.evidenciaFoto && (
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#1C202B]/80">
+                  <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <Camera className="h-3.5 w-3.5 text-teal-500" />
+                    Evidencia fotográfica del despacho
+                  </div>
+                  <img
+                    src={vale.evidenciaFoto}
+                    alt="Evidencia del surtidor"
+                    className="max-h-52 w-full rounded-xl border border-slate-200/80 object-cover dark:border-white/10"
+                  />
+                </div>
+              )}
+
+              {/* Código QR Verificable */}
+              <ValeQrCard codigoVale={vale.codigoVale} compact />
             </div>
 
             {/* Footer Acciones Rápidas (filtradas por permiso del rol activo) */}

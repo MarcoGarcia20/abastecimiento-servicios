@@ -1,0 +1,18 @@
+{
+  "name": "Logística360 · Control de Combustible",
+  "short_name": "Logística360",
+  "description": "Plataforma corporativa de vales de combustible, verificación QR, mapa GPS de grifos y control antifraude.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C0E12",
+  "theme_color": "#EA580C",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

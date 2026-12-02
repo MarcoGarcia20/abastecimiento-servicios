@@ -65,6 +65,10 @@ public class JwtTokenService {
             throw new UnauthorizedException("El token de sesión no es válido.");
         }
 
+        if (!HEADER_B64.equals(parts[0])) {
+            throw new UnauthorizedException("Algoritmo de token no autorizado.");
+        }
+
         String signingInput = parts[0] + "." + parts[1];
         String expectedSig = firmar(signingInput);
 

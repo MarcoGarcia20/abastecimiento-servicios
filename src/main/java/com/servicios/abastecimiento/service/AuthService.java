@@ -13,6 +13,7 @@ import com.servicios.abastecimiento.model.Trabajador;
 import com.servicios.abastecimiento.model.UnidadOrganizativa;
 import com.servicios.abastecimiento.model.UsuarioSistema;
 import com.servicios.abastecimiento.repository.UsuarioSistemaRepository;
+import com.servicios.abastecimiento.security.SecuritySanitizer;
 
 import jakarta.persistence.EntityManager;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AuthService {
@@ -31,15 +34,18 @@ public class AuthService {
     private final UsuarioSistemaRepository usuarioRepository;
     private final EntityManager entityManager;
     private final JwtTokenService jwtTokenService;
+    private final AuditoriaService auditoriaService;
     private final BCryptPasswordEncoder passwordEncoder;
 
     public AuthService(
             UsuarioSistemaRepository usuarioRepository,
             EntityManager entityManager,
-            JwtTokenService jwtTokenService) {
+            JwtTokenService jwtTokenService,
+            AuditoriaService auditoriaService) {
         this.usuarioRepository = usuarioRepository;
         this.entityManager = entityManager;
         this.jwtTokenService = jwtTokenService;
+        this.auditoriaService = auditoriaService;
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
@@ -70,6 +76,12 @@ public class AuthService {
 
         AuthUserResponse userDto = construirUsuarioDto(usuario, trabajador);
         String token = jwtTokenService.generarToken(userDto.getDni(), userDto.getCodCargo(), userDto.getCorreo());
+
+        auditoriaService.registrar(
+                userDto.getDni(), userDto.getNombreCompleto(), userDto.getCodCargo(),
+                "LOGIN", "USUARIO", userDto.getDni(),
+                "Inicio de sesión exitoso (" + userDto.getCorreo() + ")"
+        );
 
         return new AuthResponse("Sesión iniciada correctamente", token, userDto);
     }
@@ -133,6 +145,12 @@ public class AuthService {
         AuthUserResponse userDto = construirUsuarioDto(nuevoUsuario, trabajador);
         String token = jwtTokenService.generarToken(userDto.getDni(), userDto.getCodCargo(), userDto.getCorreo());
 
+        auditoriaService.registrar(
+                userDto.getDni(), userDto.getNombreCompleto(), userDto.getCodCargo(),
+                "REGISTRO_USUARIO", "USUARIO", userDto.getDni(),
+                "Nueva cuenta creada con cargo " + userDto.getCodCargo()
+        );
+
         return new AuthResponse("Cuenta creada correctamente", token, userDto);
     }
 
@@ -156,15 +174,120 @@ public class AuthService {
         return construirUsuarioDto(usuario, trabajador);
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> obtenerPerfilDetallado(String authorizationHeader) {
+        String token = extraerBearer(authorizationHeader);
+        JwtTokenService.TokenClaims claims = jwtTokenService.validarToken(token);
+
+        UsuarioSistema usuario = usuarioRepository.findByDni(claims.dni())
+                .orElseThrow(() -> new UnauthorizedException("La cuenta asociada a la sesión ya no existe."));
+        Trabajador trabajador = entityManager.find(Trabajador.class, usuario.getDni());
+        if (trabajador == null) {
+            throw new UnauthorizedException("Trabajador no encontrado.");
+        }
+        Persona persona = entityManager.find(Persona.class, trabajador.getCodigoPersona());
+        Cargo cargo = entityManager.find(Cargo.class, trabajador.getCodCargo());
+
+        Map<String, Object> perfil = new LinkedHashMap<>();
+        perfil.put("dni", trabajador.getDni());
+        perfil.put("nombre", persona != null ? persona.getNombre() : "");
+        perfil.put("apPaterno", persona != null ? persona.getApPaterno() : "");
+        perfil.put("apMaterno", persona != null && persona.getApMaterno() != null ? persona.getApMaterno() : "");
+        perfil.put("nombreCompleto", persona != null ? persona.getNombreCompleto() : trabajador.getDni());
+        perfil.put("correo", usuario.getCorreo());
+        perfil.put("codCargo", trabajador.getCodCargo());
+        perfil.put("nombreCargo", cargo != null ? cargo.getNombre() : trabajador.getCodCargo());
+        perfil.put("centroCosto", trabajador.getCentroCosto());
+        perfil.put("fechaRegistro", usuario.getFechaRegistro());
+        perfil.put("ultimoAcceso", usuario.getUltimoAcceso());
+        perfil.put("permisos", obtenerPermisosPorCargo(trabajador.getCodCargo()));
+        return perfil;
+    }
+
+    @Transactional
+    public AuthUserResponse actualizarPerfilPropio(String authorizationHeader, Map<String, String> body) {
+        String token = extraerBearer(authorizationHeader);
+        JwtTokenService.TokenClaims claims = jwtTokenService.validarToken(token);
+
+        UsuarioSistema usuario = usuarioRepository.findByDni(claims.dni())
+                .orElseThrow(() -> new UnauthorizedException("Cuenta no encontrada."));
+        Trabajador trabajador = entityManager.find(Trabajador.class, usuario.getDni());
+        Persona persona = entityManager.find(Persona.class, trabajador.getCodigoPersona());
+
+        String nombre = SecuritySanitizer.limpiarTexto(body.getOrDefault("nombre", ""), 80).toUpperCase();
+        String apPaterno = SecuritySanitizer.limpiarTexto(body.getOrDefault("apPaterno", ""), 60).toUpperCase();
+        String apMaterno = SecuritySanitizer.limpiarTexto(body.getOrDefault("apMaterno", ""), 60).toUpperCase();
+        String correo = SecuritySanitizer.limpiarTexto(body.getOrDefault("correo", ""), 120).toLowerCase();
+
+        if (nombre.isBlank() || apPaterno.isBlank()) {
+            throw new BusinessRuleException("El nombre y el apellido paterno son obligatorios.");
+        }
+        if (correo.isBlank() || !correo.contains("@")) {
+            throw new BusinessRuleException("Ingresa un correo corporativo válido.");
+        }
+        if (!correo.equalsIgnoreCase(usuario.getCorreo()) && usuarioRepository.existsByCorreoIgnoreCase(correo)) {
+            throw new BusinessRuleException("El correo '" + correo + "' ya está en uso por otra cuenta.");
+        }
+
+        persona.setNombre(nombre);
+        persona.setApPaterno(apPaterno);
+        persona.setApMaterno(apMaterno);
+        entityManager.merge(persona);
+
+        usuario.setCorreo(correo);
+        usuarioRepository.saveAndFlush(usuario);
+
+        AuthUserResponse updated = construirUsuarioDto(usuario, trabajador);
+        auditoriaService.registrar(
+                updated.getDni(), updated.getNombreCompleto(), updated.getCodCargo(),
+                "EDITAR_PERFIL", "USUARIO", updated.getDni(),
+                "Actualizó sus datos personales (" + correo + ")"
+        );
+        return updated;
+    }
+
+    @Transactional
+    public Map<String, String> cambiarPasswordPropia(String authorizationHeader, Map<String, String> body) {
+        String token = extraerBearer(authorizationHeader);
+        JwtTokenService.TokenClaims claims = jwtTokenService.validarToken(token);
+
+        UsuarioSistema usuario = usuarioRepository.findByDni(claims.dni())
+                .orElseThrow(() -> new UnauthorizedException("Cuenta no encontrada."));
+
+        String actual = body.getOrDefault("passwordActual", "");
+        String nueva = body.getOrDefault("passwordNueva", "");
+
+        if (!passwordEncoder.matches(actual, usuario.getPasswordHash())) {
+            throw new BusinessRuleException("La contraseña actual ingresada es incorrecta.");
+        }
+        if (nueva.length() < 6) {
+            throw new BusinessRuleException("La nueva contraseña debe tener al menos 6 caracteres.");
+        }
+
+        usuario.setPasswordHash(passwordEncoder.encode(nueva));
+        usuarioRepository.save(usuario);
+
+        auditoriaService.registrar(
+                usuario.getDni(), null, claims.cargo(),
+                "CAMBIAR_PASSWORD", "USUARIO", usuario.getDni(),
+                "Cambió su contraseña personal desde Mi Perfil"
+        );
+        return Map.of("mensaje", "Tu contraseña se actualizó correctamente.");
+    }
+
     public static List<String> obtenerPermisosPorCargo(String codCargo) {
         if (codCargo == null) {
             return List.of("panel", "pdf");
         }
         return switch (codCargo.trim().toUpperCase()) {
+            case "ADMIN" -> List.of(
+                    "panel", "registrar", "autorizar", "atencion",
+                    "facturas", "anular", "pdf", "gastos", "antifraude", "admin"
+            );
             case "CHOFER" -> List.of("panel", "registrar", "pdf");
-            case "JEFE" -> List.of("panel", "autorizar", "anular", "pdf", "gastos");
+            case "JEFE" -> List.of("panel", "autorizar", "anular", "pdf", "gastos", "antifraude");
             case "OPERADOR" -> List.of("panel", "atencion", "pdf");
-            case "CONTADOR" -> List.of("panel", "facturas", "pdf", "gastos");
+            case "CONTADOR" -> List.of("panel", "facturas", "pdf", "gastos", "antifraude");
             default -> List.of("panel", "pdf");
         };
     }

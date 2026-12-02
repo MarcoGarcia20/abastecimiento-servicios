@@ -1,6 +1,7 @@
 package com.servicios.abastecimiento.config;
 
 import com.servicios.abastecimiento.exception.ForbiddenException;
+import com.servicios.abastecimiento.exception.UnauthorizedException;
 import com.servicios.abastecimiento.service.JwtTokenService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +16,7 @@ import java.util.Set;
 /**
  * Control de permisos por rol en el backend.
  *
+ * - Si el usuario tiene rol ADMIN, tiene acceso completo a todos los módulos.
  * - Si la petición incluye `Authorization: Bearer <token>` (como la app web React),
  *   verifica la firma del token y exige que el rol tenga permiso sobre el módulo.
  * - Si no incluye encabezado Authorization (ej. pruebas rápidas directas en Postman),
@@ -39,9 +41,16 @@ public class RoleAuthorizationInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        String uri = request.getRequestURI();
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        boolean requiereTokenEstricto = uri != null
+                && (uri.startsWith("/api/admin") || uri.startsWith("/api/chat"));
+
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            // Modo compatible para pruebas directas desde Postman sin token
+            if (requiereTokenEstricto) {
+                throw new UnauthorizedException("Se requiere iniciar sesión para acceder a este recurso.");
+            }
+            // Modo compatible para pruebas directas desde Postman en endpoints operativos
             return true;
         }
 
@@ -49,7 +58,11 @@ public class RoleAuthorizationInterceptor implements HandlerInterceptor {
         JwtTokenService.TokenClaims claims = jwtTokenService.validarToken(token);
         String cargo = claims.cargo() != null ? claims.cargo().toUpperCase() : "";
 
-        String uri = request.getRequestURI();
+        // El Administrador del Sistema tiene acceso total a todos los módulos
+        if ("ADMIN".equals(cargo)) {
+            return true;
+        }
+
         String method = request.getMethod().toUpperCase();
 
         Set<String> allowedRoles = rolesPermitidos(method, uri);
@@ -61,24 +74,39 @@ public class RoleAuthorizationInterceptor implements HandlerInterceptor {
     }
 
     private Set<String> rolesPermitidos(String method, String uri) {
-        if ("POST".equals(method) && uri.equals("/api/vales/registrar")) {
-            return Set.of("CHOFER");
+        if (uri.startsWith("/api/admin")) {
+            return Set.of("ADMIN");
         }
-        if ("PUT".equals(method) && (uri.equals("/api/vales/autorizar") || uri.endsWith("/autorizar"))) {
-            return Set.of("JEFE");
+        if (uri.startsWith("/api/inteligencia/notificaciones")) {
+            return null; // Disponible para cualquier usuario autenticado
+        }
+        if (uri.startsWith("/api/inteligencia/presupuestos")
+                || uri.startsWith("/api/inteligencia/alertas")
+                || uri.startsWith("/api/inteligencia/rendimiento-flota")
+                || uri.startsWith("/api/inteligencia/analitica-avanzada")) {
+            return Set.of("ADMIN", "JEFE", "CONTADOR");
+        }
+        if ("POST".equals(method) && uri.equals("/api/vales/registrar")) {
+            return Set.of("ADMIN", "CHOFER");
+        }
+        if ("PUT".equals(method) && (uri.equals("/api/vales/autorizar")
+                || uri.equals("/api/vales/autorizar-lote")
+                || uri.endsWith("/autorizar"))) {
+            return Set.of("ADMIN", "JEFE");
         }
         if ("PUT".equals(method) && uri.equals("/api/vales/registrar-atencion")) {
-            return Set.of("OPERADOR");
+            return Set.of("ADMIN", "OPERADOR");
         }
         if (("PUT".equals(method) || "DELETE".equals(method))
                 && (uri.equals("/api/vales/asociar-factura") || uri.contains("/factura"))) {
-            return Set.of("CONTADOR");
+            return Set.of("ADMIN", "CONTADOR");
         }
         if ("PUT".equals(method) && uri.equals("/api/vales/anular")) {
-            return Set.of("JEFE");
+            return Set.of("ADMIN", "JEFE");
         }
-        if ("GET".equals(method) && uri.startsWith("/api/vales/consultas/gastos")) {
-            return Set.of("JEFE", "CONTADOR");
+        if ("GET".equals(method) && (uri.startsWith("/api/vales/consultas/gastos")
+                || uri.startsWith("/api/vales/consultas/reporte-ejecutivo-pdf"))) {
+            return Set.of("ADMIN", "JEFE", "CONTADOR");
         }
         return null;
     }

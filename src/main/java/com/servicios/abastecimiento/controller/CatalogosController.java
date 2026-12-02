@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/catalogos")
@@ -162,5 +163,14 @@ public class CatalogosController {
         return ResponseEntity.ok(
                 catalogosService.listarSuministros(contrato)
         );
+    }
+
+    @Operation(
+            summary = "Listar grifos geolocalizados para el mapa interactivo GPS",
+            description = "Devuelve cada proveedor con latitud, longitud, dirección, contrato vigente, tarifas de combustible y gasto acumulado."
+    )
+    @GetMapping("/grifos-mapa")
+    public ResponseEntity<List<Map<String, Object>>> listarGrifosMapa() {
+        return ResponseEntity.ok(catalogosService.listarGrifosMapa());
     }
 }

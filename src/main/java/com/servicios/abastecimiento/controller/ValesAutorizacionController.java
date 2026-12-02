@@ -1,5 +1,7 @@
 package com.servicios.abastecimiento.controller;
 
+import com.servicios.abastecimiento.dto.AutorizarLoteRequest;
+import com.servicios.abastecimiento.dto.AutorizarLoteResponse;
 import com.servicios.abastecimiento.dto.AutorizarValeRequest;
 import com.servicios.abastecimiento.dto.AutorizarValeResponse;
 import com.servicios.abastecimiento.service.ValesAutorizacionService;
@@ -110,5 +112,15 @@ public class ValesAutorizacionController {
                 autorizacionService.autorizarVale(request);
 
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(
+            summary = "Autorizar múltiples vales emitidos en lote",
+            description = "Aprueba en una sola transacción varios vales en estado 0 (EMITIDO), aplicando opcionalmente la firma digital."
+    )
+    @PutMapping("/autorizar-lote")
+    public ResponseEntity<AutorizarLoteResponse> autorizarLote(
+            @Valid @RequestBody AutorizarLoteRequest request) {
+        return ResponseEntity.ok(autorizacionService.autorizarLote(request));
     }
 }

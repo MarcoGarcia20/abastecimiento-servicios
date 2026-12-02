@@ -17,6 +17,11 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      '/ws': {
+        target: 'ws://localhost:8080',
+        ws: true,
+        changeOrigin: true,
+      },
       '/swagger-ui.html': {
         target: 'http://localhost:8080',
         changeOrigin: true,
@@ -33,6 +38,9 @@ export default defineConfig({
           'vendor-motion': ['motion'],
           'vendor-charts': ['recharts'],
           'vendor-icons': ['lucide-react'],
+          'vendor-map': ['leaflet'],
+          'vendor-qr': ['qrcode.react', 'html5-qrcode'],
+          'vendor-excel': ['xlsx'],
         },
       },
     },

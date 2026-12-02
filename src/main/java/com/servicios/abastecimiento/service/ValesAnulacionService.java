@@ -6,7 +6,9 @@ import com.servicios.abastecimiento.dto.AnularValeResponse;
 import com.servicios.abastecimiento.exception.BusinessRuleException;
 import com.servicios.abastecimiento.exception.ResourceNotFoundException;
 import com.servicios.abastecimiento.model.LogisVales;
+import com.servicios.abastecimiento.realtime.RealtimeEventService;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
+import com.servicios.abastecimiento.security.SecuritySanitizer;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,11 +23,17 @@ public class ValesAnulacionService {
     private static final int ESTADO_ANULADO = 4;
 
     private final LogisValesRepository valesRepository;
+    private final AuditoriaService auditoriaService;
+    private final RealtimeEventService realtimeEventService;
 
     public ValesAnulacionService(
-            LogisValesRepository valesRepository) {
+            LogisValesRepository valesRepository,
+            AuditoriaService auditoriaService,
+            RealtimeEventService realtimeEventService) {
 
         this.valesRepository = valesRepository;
+        this.auditoriaService = auditoriaService;
+        this.realtimeEventService = realtimeEventService;
     }
 
     /**
@@ -61,11 +69,11 @@ public class ValesAnulacionService {
             );
         }
 
-        String motivo = limpiar(
-                request.getObservacionAnulacion()
+        String motivo = SecuritySanitizer.limpiarTexto(
+                request.getObservacionAnulacion(), 300
         );
 
-        if (motivo.isEmpty()) {
+        if (motivo == null || motivo.isEmpty()) {
             throw new BusinessRuleException(
                     "Debe proporcionar el motivo de la anulación."
             );
@@ -159,6 +167,24 @@ public class ValesAnulacionService {
         // 10. Guardar en PostgreSQL
         LogisVales guardado =
                 valesRepository.saveAndFlush(vale);
+
+        auditoriaService.registrar(
+                guardado.getUsuarioAutoriza() != null ? guardado.getUsuarioAutoriza() : guardado.getCodTrabajador(),
+                null,
+                "JEFE",
+                "ANULAR_VALE",
+                "VALE",
+                guardado.getCodigoVale(),
+                "Vale anulado · Motivo: " + guardado.getObservacionAnulacion()
+        );
+
+        realtimeEventService.publicarEventoVale(
+                "ANULADO",
+                guardado.getCodigoVale(),
+                4,
+                "Supervisión",
+                "Vale #" + guardado.getCodigoVale() + " anulado (" + guardado.getObservacionAnulacion() + ")"
+        );
 
         // 11. Construir respuesta
         return new AnularValeResponse(

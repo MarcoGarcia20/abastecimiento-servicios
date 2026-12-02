@@ -4,6 +4,8 @@ import type {
   AnularValeResponse,
   AsociarFacturaRequest,
   AsociarFacturaResponse,
+  AutorizarLoteRequest,
+  AutorizarLoteResponse,
   AutorizarValeRequest,
   AutorizarValeResponse,
   GastoConsulta,
@@ -35,6 +37,12 @@ export const valesService = {
 
   autorizarVale: (payload: AutorizarValeRequest) =>
     requestJson<AutorizarValeResponse>(`${BASE}/autorizar`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  autorizarLote: (payload: AutorizarLoteRequest) =>
+    requestJson<AutorizarLoteResponse>(`${BASE}/autorizar-lote`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),

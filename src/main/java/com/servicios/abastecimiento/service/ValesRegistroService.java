@@ -13,7 +13,9 @@ import com.servicios.abastecimiento.model.Proveedor;
 import com.servicios.abastecimiento.model.Suministro;
 import com.servicios.abastecimiento.model.Trabajador;
 import com.servicios.abastecimiento.model.Zonal;
+import com.servicios.abastecimiento.realtime.RealtimeEventService;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
+import com.servicios.abastecimiento.security.SecuritySanitizer;
 
 import jakarta.persistence.EntityManager;
 import jakarta.validation.Valid;
@@ -39,15 +41,21 @@ public class ValesRegistroService {
     private final LogisValesRepository valesRepository;
     private final EntityManager entityManager;
     private final JdbcTemplate jdbcTemplate;
+    private final AuditoriaService auditoriaService;
+    private final RealtimeEventService realtimeEventService;
 
     public ValesRegistroService(
             LogisValesRepository valesRepository,
             EntityManager entityManager,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            AuditoriaService auditoriaService,
+            RealtimeEventService realtimeEventService) {
 
         this.valesRepository = valesRepository;
         this.entityManager = entityManager;
         this.jdbcTemplate = jdbcTemplate;
+        this.auditoriaService = auditoriaService;
+        this.realtimeEventService = realtimeEventService;
     }
 
     @Transactional
@@ -333,7 +341,14 @@ public class ValesRegistroService {
         vale.setCodigoUnidad(
                 request.getCodigoUnidad()
         );
-        vale.setObservacion(request.getObservacion());
+        vale.setObservacion(SecuritySanitizer.limpiarTexto(request.getObservacion(), 300));
+
+        String firmaChofer = SecuritySanitizer.validarImagenBase64(
+                request.getFirmaChofer(), 350_000, "firma del chofer"
+        );
+        if (firmaChofer != null) {
+            vale.setFirmaChofer(firmaChofer);
+        }
 
         // Estado inicial del documento: EMITIDO (0)
         vale.setEstadoVale(0);
@@ -352,6 +367,25 @@ public class ValesRegistroService {
         // 13. Guardar en PostgreSQL
         LogisVales guardado =
                 valesRepository.saveAndFlush(vale);
+
+        auditoriaService.registrar(
+                guardado.getCodTrabajador(),
+                null,
+                "CHOFER",
+                "EMITIR_VALE",
+                "VALE",
+                guardado.getCodigoVale(),
+                "Vale emitido · " + guardado.getIdSuministro() + " · " + guardado.getCantidadEmitida()
+                        + " gal a S/ " + guardado.getPrecio() + " · Grifo " + guardado.getCodProveedor()
+        );
+
+        realtimeEventService.publicarEventoVale(
+                "EMITIDO",
+                guardado.getCodigoVale(),
+                0,
+                "Chofer DNI " + guardado.getCodTrabajador(),
+                "Nuevo vale #" + guardado.getCodigoVale() + " emitido (" + guardado.getCantidadEmitida() + " gal " + guardado.getIdSuministro() + ")"
+        );
 
         // 14. Responder al cliente
         return new RegistroValeResponse(

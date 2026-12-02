@@ -32,12 +32,23 @@ public class AutorizarValeRequest {
     )
     private String dniAutorizador;
 
+    @Schema(
+        description = "Firma manuscrita digital opcional en formato Data URL PNG (base64)"
+    )
+    private String firmaAutorizador;
+
     public AutorizarValeRequest() {
     }
 
     public AutorizarValeRequest(String codigoVale, String dniAutorizador) {
         this.codigoVale = codigoVale;
         this.dniAutorizador = dniAutorizador;
+    }
+
+    public AutorizarValeRequest(String codigoVale, String dniAutorizador, String firmaAutorizador) {
+        this.codigoVale = codigoVale;
+        this.dniAutorizador = dniAutorizador;
+        this.firmaAutorizador = firmaAutorizador;
     }
 
     public String getCodigoVale() {
@@ -54,5 +65,13 @@ public class AutorizarValeRequest {
 
     public void setDniAutorizador(String dniAutorizador) {
         this.dniAutorizador = dniAutorizador;
+    }
+
+    public String getFirmaAutorizador() {
+        return firmaAutorizador;
+    }
+
+    public void setFirmaAutorizador(String firmaAutorizador) {
+        this.firmaAutorizador = firmaAutorizador;
     }
 }

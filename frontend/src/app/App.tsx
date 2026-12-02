@@ -4,11 +4,13 @@ import { MotionConfig } from 'motion/react'
 import { ThemeProvider } from './ThemeContext'
 import { ToastProvider } from './ToastContext'
 import { AuthProvider } from './AuthContext'
+import { RealtimeProvider } from './RealtimeContext'
 import { AppShell } from '@/components/layout/AppShell'
 import { RequireAuth, RequireRole } from '@/components/routing/RouteGuards'
 import { LandingPage } from '@/features/landing/LandingPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { VerificarPublicPage } from '@/features/verificar/VerificarPublicPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { RegistrarPage } from '@/features/registrar/RegistrarPage'
 import { AutorizarPage } from '@/features/autorizar/AutorizarPage'
@@ -17,6 +19,9 @@ import { FacturasPage } from '@/features/facturas/FacturasPage'
 import { AnularPage } from '@/features/anular/AnularPage'
 import { PdfPage } from '@/features/pdf/PdfPage'
 import { GastosPage } from '@/features/gastos/GastosPage'
+import { AntifraudePage } from '@/features/antifraude/AntifraudePage'
+import { AdminPage } from '@/features/admin/AdminPage'
+import { PerfilPage } from '@/features/perfil/PerfilPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,16 +49,19 @@ export function App() {
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
             <AuthProvider>
-              <BrowserRouter>
+              <RealtimeProvider>
+                <BrowserRouter>
                 <Routes>
                   {/* Public Routes */}
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/verificar/:codigo" element={<VerificarPublicPage />} />
 
                   {/* Protected Workspace Routes */}
                   <Route element={<ProtectedWorkspaceLayout />}>
                     <Route path="/panel" element={<DashboardPage />} />
+                    <Route path="/perfil" element={<PerfilPage />} />
                     <Route
                       path="/registrar"
                       element={
@@ -110,11 +118,28 @@ export function App() {
                         </RequireRole>
                       }
                     />
+                    <Route
+                      path="/antifraude"
+                      element={
+                        <RequireRole moduleId="antifraude">
+                          <AntifraudePage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/admin"
+                      element={
+                        <RequireRole moduleId="admin">
+                          <AdminPage />
+                        </RequireRole>
+                      }
+                    />
                   </Route>
 
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </BrowserRouter>
+              </RealtimeProvider>
             </AuthProvider>
           </ToastProvider>
         </QueryClientProvider>

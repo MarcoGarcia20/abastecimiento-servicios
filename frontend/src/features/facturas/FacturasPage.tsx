@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Receipt, RefreshCw, Search, Trash2, Unlink } from 'lucide-react'
+import { Check, FileSpreadsheet, Receipt, RefreshCw, Search, Trash2, Unlink } from 'lucide-react'
 import { useInvalidateVales, usePendientesFactura } from '@/hooks/useVales'
 import { valesService } from '@/services/valesService'
 import { useToast } from '@/app/ToastContext'
+import { exportarExcel } from '@/lib/excelExport'
 import type { AsociarFacturaResponse, Vale } from '@/types/vale'
 import {
   Button,
@@ -281,10 +282,37 @@ export function FacturasPage() {
               title="Vales usados pendientes de facturación"
               subtitle={`${pendientes.length} vale(s) listos para liquidar`}
               action={
-                <Button variant="secondary" size="sm" onClick={() => refetch()} loading={isFetching}>
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Actualizar
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={pendientes.length === 0}
+                    onClick={() => {
+                      exportarExcel('Logistica360_Pendientes_Factura', [
+                        {
+                          nombre: 'Pendientes Factura',
+                          filas: pendientes.map((v) => ({
+                            Codigo: v.codigoVale,
+                            Ticket: v.ticket || '',
+                            Proveedor_RUC: v.codProveedor,
+                            Combustible: v.idSuministro,
+                            Galones_Usados: v.cantidadConsumida ?? 0,
+                            Precio_Real: v.precioReal ?? v.precio,
+                            Importe_Soles: v.importe ?? 0,
+                          })),
+                        },
+                      ])
+                      notify('Excel de pendientes de facturación descargado', 'success')
+                    }}
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                    Exportar Excel
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => refetch()} loading={isFetching}>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Actualizar
+                  </Button>
+                </div>
               }
             />
 

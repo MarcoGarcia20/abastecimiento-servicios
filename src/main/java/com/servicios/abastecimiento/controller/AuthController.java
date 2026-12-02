@@ -16,10 +16,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -52,5 +55,28 @@ public class AuthController {
     public ResponseEntity<AuthUserResponse> me(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return ResponseEntity.ok(authService.obtenerPerfilActual(authorization));
+    }
+
+    @Operation(summary = "Consultar perfil editable del usuario conectado")
+    @GetMapping("/perfil")
+    public ResponseEntity<Map<String, Object>> perfil(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return ResponseEntity.ok(authService.obtenerPerfilDetallado(authorization));
+    }
+
+    @Operation(summary = "Actualizar datos editables del propio perfil")
+    @PutMapping("/perfil")
+    public ResponseEntity<AuthUserResponse> actualizarPerfil(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(authService.actualizarPerfilPropio(authorization, body));
+    }
+
+    @Operation(summary = "Cambiar la contraseña del propio usuario")
+    @PutMapping("/password")
+    public ResponseEntity<Map<String, String>> cambiarPassword(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(authService.cambiarPasswordPropia(authorization, body));
     }
 }

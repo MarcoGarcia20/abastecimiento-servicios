@@ -22,6 +22,7 @@ interface AuthContextValue {
   isAuthenticated: boolean
   login: (payload: LoginRequest) => Promise<AuthUser>
   register: (payload: RegisterRequest) => Promise<AuthUser>
+  updateSessionUser: (nextUser: AuthUser) => void
   logout: () => void
   canAccess: (moduleId: ModuleId) => boolean
 }
@@ -123,6 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const updateSessionUser = useCallback((nextUser: AuthUser) => {
+    writeStoredUser(nextUser)
+    setUser(nextUser)
+  }, [])
+
   const canAccess = useCallback(
     (moduleId: ModuleId) => canAccessModule(user, moduleId),
     [user],
@@ -136,10 +142,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(token && user),
       login,
       register,
+      updateSessionUser,
       logout: clearSession,
       canAccess,
     }),
-    [user, token, loading, login, register, clearSession, canAccess],
+    [user, token, loading, login, register, updateSessionUser, clearSession, canAccess],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

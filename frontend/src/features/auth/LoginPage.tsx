@@ -9,7 +9,7 @@ import { Button, ResultBanner } from '@/components/ui/Primitives'
 import { cn } from '@/lib/formatters'
 import type { CargoCodigo } from '@/types/catalogo'
 
-const DEMO_ROLES: CargoCodigo[] = ['CHOFER', 'JEFE', 'OPERADOR', 'CONTADOR']
+const DEMO_ROLES: CargoCodigo[] = ['ADMIN', 'CHOFER', 'JEFE', 'OPERADOR', 'CONTADOR']
 
 export function LoginPage() {
   const { login, isAuthenticated } = useAuth()
@@ -111,8 +111,8 @@ export function LoginPage() {
             Bienvenido a Logística360
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Accede con tus credenciales registradas o prueba cualquiera de los 4 perfiles de
-            demostración.
+            Accede con tus credenciales registradas o prueba cualquiera de los 5 perfiles de
+            demostración (incluyendo Administrador).
           </p>
         </div>
 
@@ -192,6 +192,7 @@ export function LoginPage() {
             {DEMO_ROLES.map((code) => {
               const meta = ROLE_META[code]
               const selected = activeDemo === code
+              const isAdmin = code === 'ADMIN'
               return (
                 <button
                   key={code}
@@ -200,9 +201,12 @@ export function LoginPage() {
                   onClick={() => handleDemoClick(code)}
                   className={cn(
                     'flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 text-left transition disabled:opacity-60',
+                    isAdmin && 'col-span-2',
                     selected
                       ? 'border-orange-500 bg-orange-500/10 dark:border-orange-400'
-                      : 'border-slate-200/90 bg-white hover:border-orange-400/70 hover:bg-orange-50/40 dark:border-white/10 dark:bg-[#14171F] dark:hover:border-orange-400/50',
+                      : isAdmin
+                        ? 'border-violet-400/50 bg-gradient-to-r from-violet-500/10 via-orange-500/8 to-amber-500/10 hover:border-violet-500 dark:border-violet-400/35'
+                        : 'border-slate-200/90 bg-white hover:border-orange-400/70 hover:bg-orange-50/40 dark:border-white/10 dark:bg-[#14171F] dark:hover:border-orange-400/50',
                   )}
                 >
                   <div className="flex items-center justify-between gap-1">

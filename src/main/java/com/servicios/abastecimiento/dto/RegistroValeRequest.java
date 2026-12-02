@@ -52,6 +52,8 @@ public class RegistroValeRequest {
 
     private String observacion;
 
+    private String firmaChofer;
+
     public RegistroValeRequest() {
     }
 
@@ -141,5 +143,13 @@ public class RegistroValeRequest {
 
     public void setObservacion(String observacion) {
         this.observacion = observacion;
+    }
+
+    public String getFirmaChofer() {
+        return firmaChofer;
+    }
+
+    public void setFirmaChofer(String firmaChofer) {
+        this.firmaChofer = firmaChofer;
     }
 }

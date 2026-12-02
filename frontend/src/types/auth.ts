@@ -9,6 +9,8 @@ export type ModuleId =
   | 'anular'
   | 'pdf'
   | 'gastos'
+  | 'antifraude'
+  | 'admin'
 
 export interface AuthUser {
   dni: string

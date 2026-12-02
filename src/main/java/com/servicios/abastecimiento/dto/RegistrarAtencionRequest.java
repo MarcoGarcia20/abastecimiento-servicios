@@ -52,6 +52,17 @@ public class RegistrarAtencionRequest {
     )
     private BigDecimal precioReal;
 
+    @Schema(
+        description = "Lectura del odómetro del vehículo al momento del abastecimiento (opcional)",
+        example = "44520.5"
+    )
+    private BigDecimal kilometraje;
+
+    @Schema(
+        description = "Evidencia fotográfica comprimida del surtidor/voucher en Data URL base64 (opcional)"
+    )
+    private String evidenciaFoto;
+
     public RegistrarAtencionRequest() {
     }
 
@@ -88,5 +99,21 @@ public class RegistrarAtencionRequest {
 
     public void setPrecioReal(BigDecimal precioReal) {
         this.precioReal = precioReal;
+    }
+
+    public BigDecimal getKilometraje() {
+        return kilometraje;
+    }
+
+    public void setKilometraje(BigDecimal kilometraje) {
+        this.kilometraje = kilometraje;
+    }
+
+    public String getEvidenciaFoto() {
+        return evidenciaFoto;
+    }
+
+    public void setEvidenciaFoto(String evidenciaFoto) {
+        this.evidenciaFoto = evidenciaFoto;
     }
 }

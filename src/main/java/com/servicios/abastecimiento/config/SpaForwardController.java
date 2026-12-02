@@ -19,7 +19,11 @@ public class SpaForwardController {
             "/facturas",
             "/anular",
             "/pdf",
-            "/gastos"
+            "/gastos",
+            "/antifraude",
+            "/admin",
+            "/perfil",
+            "/verificar/{codigo}"
     })
     public String forwardSpaRoutes() {
         return "forward:/index.html";

@@ -1,13 +1,26 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, FileText, Fuel, Lock, RefreshCw, Ticket } from 'lucide-react'
+import {
+  ArrowRight,
+  Camera,
+  FileText,
+  Fuel,
+  Gauge,
+  Lock,
+  QrCode,
+  RefreshCw,
+  ShieldAlert,
+  Ticket,
+  Trash2,
+} from 'lucide-react'
 import { motion } from 'motion/react'
 import { useInvalidateVales, useVales } from '@/hooks/useVales'
 import { valesService } from '@/services/valesService'
 import { useAuth } from '@/app/AuthContext'
 import { useToast } from '@/app/ToastContext'
 import type { RegistrarAtencionResponse, Vale } from '@/types/vale'
+import { QrScannerModal } from '@/components/qr/QrScannerModal'
 import {
   Button,
   ConfirmModal,
@@ -18,7 +31,33 @@ import {
   PanelHeader,
   ResultBanner,
 } from '@/components/ui/Primitives'
-import { cn, moneda, numero } from '@/lib/formatters'
+import { cn, getEstadoMeta, moneda, numero } from '@/lib/formatters'
+
+async function comprimirFotoDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Formato de imagen no válido'))
+      img.onload = () => {
+        const maxDim = 900
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height))
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('Canvas no disponible'))
+        ctx.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', 0.72))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
+}
 
 export function AtencionPage() {
   const navigate = useNavigate()
@@ -30,25 +69,85 @@ export function AtencionPage() {
   const { data: vales = [], isLoading, isFetching, refetch } = useVales()
   const autorizados = vales.filter((v) => v.estadoVale === 1 && v.estado)
 
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [qrFraudAlert, setQrFraudAlert] = useState<string | null>(null)
+
   const [selectedCodigo, setSelectedCodigo] = useState(searchParams.get('codigo') || '')
   const [cantidadConsumida, setCantidadConsumida] = useState('')
   const [precioReal, setPrecioReal] = useState('')
+  const [kilometraje, setKilometraje] = useState('')
+  const [evidenciaFoto, setEvidenciaFoto] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [resultado, setResultado] = useState<RegistrarAtencionResponse | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const valeSel: Vale | undefined = autorizados.find((v) => v.codigoVale === selectedCodigo)
 
+  const ultimoKmUnidad = useMemo(() => {
+    if (!valeSel) return null
+    const kms = vales
+      .filter((v) => v.codigoUnidad === valeSel.codigoUnidad && v.estadoVale === 3 && v.kilometraje != null)
+      .map((v) => Number(v.kilometraje))
+    return kms.length > 0 ? Math.max(...kms) : null
+  }, [vales, valeSel])
+
   useEffect(() => {
     if (valeSel) {
       setPrecioReal(Number(valeSel.precio).toFixed(2))
       setCantidadConsumida('')
+      setKilometraje('')
+      setEvidenciaFoto(null)
     }
   }, [valeSel?.codigoVale])
+
+  const handleQrDetected = (codigo: string) => {
+    setScannerOpen(false)
+    setQrFraudAlert(null)
+    setErrorMsg(null)
+
+    const found = vales.find((v) => v.codigoVale.trim() === codigo.trim())
+    if (!found) {
+      const msg = `ALERTA ANTIFRAUDE: El código QR "${codigo}" no existe en Logística360.`
+      setQrFraudAlert(msg)
+      notify(msg, 'error')
+      return
+    }
+    if (!found.estado || found.estadoVale !== 1) {
+      const meta = getEstadoMeta(found.estadoVale)
+      const msg = `ALERTA ANTIFRAUDE: El vale #${found.codigoVale} está en estado ${meta.codigo} (${meta.label}) y NO está habilitado para despacho en grifo.`
+      setQrFraudAlert(msg)
+      notify(msg, 'error')
+      return
+    }
+
+    setSelectedCodigo(found.codigoVale)
+    notify(
+      `QR verificado: Vale #${found.codigoVale} AUTORIZADO`,
+      'success',
+      `Tope máximo: ${numero(found.cantidadEmitida)} gal (${found.idSuministro})`,
+    )
+  }
+
+  const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    try {
+      const compressed = await comprimirFotoDataUrl(file)
+      setEvidenciaFoto(compressed)
+      notify('Evidencia fotográfica adjuntada', 'info')
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'No se pudo procesar la foto', 'error')
+    } finally {
+      e.target.value = ''
+    }
+  }
 
   const maxGalones = Number(valeSel?.cantidadEmitida || 0)
   const cantNum = Number(cantidadConsumida || 0)
   const precioNum = Number(precioReal || 0)
+  const kmNum = kilometraje ? Number(kilometraje) : null
+  const kmInvalido = kmNum !== null && ultimoKmUnidad !== null && kmNum < ultimoKmUnidad
+
   const excedeLimite = valeSel !== undefined && cantidadConsumida !== '' && cantNum > maxGalones
   const porcentajeUso =
     maxGalones > 0 ? Math.min(100, Math.max(0, (cantNum / maxGalones) * 100)) : 0
@@ -57,17 +156,20 @@ export function AtencionPage() {
   const esContrato = Boolean(valeSel?.nroContrato)
 
   const formValido =
-    valeSel !== undefined && cantNum > 0 && cantNum <= maxGalones && precioNum > 0
+    valeSel !== undefined && cantNum > 0 && cantNum <= maxGalones && precioNum > 0 && !kmInvalido
 
   const mutation = useMutation({
     mutationFn: valesService.registrarAtencion,
     onSuccess: (resp) => {
       setConfirmOpen(false)
       setErrorMsg(null)
+      setQrFraudAlert(null)
       setResultado(resp)
       setSelectedCodigo('')
       setCantidadConsumida('')
       setPrecioReal('')
+      setKilometraje('')
+      setEvidenciaFoto(null)
       invalidateVales()
       notify(`Vale cerrado en 3 - USADO · Ticket ${resp.ticket}`, 'success')
     },
@@ -87,6 +189,54 @@ export function AtencionPage() {
 
   return (
     <div className="space-y-6">
+      {/* Banner Escáner QR en Grifo */}
+      <section className="energy-surface relative overflow-hidden rounded-[22px] p-5 text-white shadow-lg">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-teal-500/20 blur-2xl" />
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-200">
+              <QrCode className="h-3 w-3" />
+              Recepción Rápida en Grifo
+            </span>
+            <h2 className="mt-2 text-lg font-extrabold tracking-tight">
+              Escanea el QR del vale desde tu cámara
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-300">
+              Carga automáticamente el vale y dispara alerta roja antifraude si no está autorizado o
+              ya fue utilizado.
+            </p>
+          </div>
+          <Button size="lg" onClick={() => setScannerOpen(true)}>
+            <Camera className="h-4 w-4" />
+            Escanear QR del Vale
+          </Button>
+        </div>
+      </section>
+
+      {/* Alerta Roja Antifraude por QR */}
+      {qrFraudAlert && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="animate-shake flex items-start gap-3 rounded-2xl border-2 border-rose-500 bg-rose-50 p-4 text-rose-900 shadow-lg dark:bg-rose-500/15 dark:text-rose-100"
+        >
+          <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-rose-600 dark:text-rose-400" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-extrabold uppercase tracking-wide">
+              Despacho bloqueado por seguridad
+            </h3>
+            <p className="mt-0.5 text-xs leading-relaxed">{qrFraudAlert}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQrFraudAlert(null)}
+            className="text-xs font-bold underline"
+          >
+            Ocultar
+          </button>
+        </motion.div>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Formulario Atención */}
         <GlassCard className="lg:col-span-7">
@@ -103,7 +253,7 @@ export function AtencionPage() {
               <input
                 readOnly
                 value={selectedCodigo}
-                placeholder="Selecciona un vale en estado 1 — AUTORIZADO de la tabla"
+                placeholder="Escanea el QR o selecciona un vale AUTORIZADO de la tabla"
                 className="apple-input font-mono font-bold tabular-nums"
               />
             </div>
@@ -123,9 +273,9 @@ export function AtencionPage() {
                   <div className="mt-0.5 font-bold">{valeSel.idSuministro}</div>
                 </div>
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400">Autorizado por</span>
+                  <span className="text-slate-500 dark:text-slate-400">Unidad Móvil</span>
                   <div className="mt-0.5 font-bold tabular-nums">
-                    Jefe {valeSel.usuarioAutoriza || 'Registrado'}
+                    Unidad #{valeSel.codigoUnidad}
                   </div>
                 </div>
               </div>
@@ -178,9 +328,90 @@ export function AtencionPage() {
                   className="apple-input tabular-nums"
                 />
               </div>
+
+              {/* Odómetro (Kilometraje) */}
+              <div>
+                <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1">
+                    <Gauge className="h-3.5 w-3.5 text-orange-500" />
+                    Odómetro / Kilometraje (opcional)
+                  </span>
+                  {ultimoKmUnidad != null && (
+                    <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                      Último: {numero(ultimoKmUnidad)} km
+                    </span>
+                  )}
+                </label>
+                <input
+                  type="number"
+                  step={0.1}
+                  min={0.1}
+                  disabled={!valeSel}
+                  value={kilometraje}
+                  onChange={(e) => setKilometraje(e.target.value)}
+                  placeholder={
+                    ultimoKmUnidad != null ? `>= ${ultimoKmUnidad.toFixed(1)}` : 'Ej. 45200.5'
+                  }
+                  className={cn(
+                    'apple-input tabular-nums',
+                    kmInvalido && '!border-rose-500 !ring-rose-500/20',
+                  )}
+                />
+                {kmInvalido && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    El odómetro no puede ser menor al último registro ({numero(ultimoKmUnidad)} km).
+                  </p>
+                )}
+              </div>
+
+              {/* Evidencia Fotográfica del Surtidor */}
+              <div>
+                <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <Camera className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                  Foto del surtidor / boleta (opcional)
+                </label>
+                {evidenciaFoto ? (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-teal-500/30 bg-teal-500/8 p-2">
+                    <img
+                      src={evidenciaFoto}
+                      alt="Evidencia"
+                      className="h-10 w-14 rounded-lg object-cover"
+                    />
+                    <span className="flex-1 truncate text-[11px] font-semibold text-teal-800 dark:text-teal-200">
+                      Foto lista para guardar
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEvidenciaFoto(null)}
+                      className="cursor-pointer rounded-lg p-1.5 text-rose-500 hover:bg-rose-500/10"
+                      aria-label="Quitar foto"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <label
+                    className={cn(
+                      'flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white/80 px-3 text-xs font-semibold text-slate-600 transition hover:border-orange-400 hover:text-orange-600 dark:border-white/15 dark:bg-[#1C202B] dark:text-slate-300',
+                      !valeSel && 'pointer-events-none opacity-50',
+                    )}
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Tomar o subir foto</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={!valeSel}
+                      onChange={handlePhotoChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
             </div>
 
-            {/* Barra de capacidad consumida vs autorizada */}
+            {/* Barra de capacidad */}
             {valeSel && (
               <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/85 p-4 dark:border-white/10 dark:bg-[#1C202B]/70">
                 <div className="mb-2 flex items-center justify-between text-xs">
@@ -203,9 +434,7 @@ export function AtencionPage() {
                     transition={{ type: 'spring', stiffness: 300, damping: 28 }}
                     className={cn(
                       'h-full rounded-full',
-                      excedeLimite
-                        ? 'bg-rose-500'
-                        : 'bg-gradient-to-r from-orange-500 to-teal-500',
+                      excedeLimite ? 'bg-rose-500' : 'bg-gradient-to-r from-orange-500 to-teal-500',
                     )}
                   />
                 </div>
@@ -228,12 +457,11 @@ export function AtencionPage() {
               </div>
             )}
 
-            {/* Ticket Automático Badge */}
             <div className="flex items-center gap-3 rounded-2xl border border-dashed border-orange-300/80 bg-orange-50/50 px-4 py-3 text-xs text-slate-600 dark:border-orange-400/25 dark:bg-orange-500/8 dark:text-slate-300">
               <Ticket className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
               <span>
-                El número de ticket (<strong className="font-mono">TCK-AAAA-NNNNN</strong>) se
-                generará automáticamente al confirmar el despacho.
+                El ticket (<strong className="font-mono">TCK-AAAA-NNNNN</strong>) se genera
+                automáticamente al confirmar.
               </span>
             </div>
 
@@ -248,6 +476,8 @@ export function AtencionPage() {
                   setSelectedCodigo('')
                   setCantidadConsumida('')
                   setPrecioReal('')
+                  setKilometraje('')
+                  setEvidenciaFoto(null)
                   setResultado(null)
                   setErrorMsg(null)
                 }}
@@ -293,14 +523,13 @@ export function AtencionPage() {
         <GlassCard className="lg:col-span-5">
           <PanelHeader title="Reglas del despacho en grifo" />
           <InfoRuleBox
-            title="Reglas de Atención"
+            title="Reglas de Atención y Antifraude"
             tone="emerald"
             rules={[
-              'Solo se atienden vales activos en estado 1 (AUTORIZADO).',
-              'No se puede consumir más galones de los autorizados en el vale.',
-              'Si un vale autorizó 20 galones y consumió 15, el vale se cierra definitivamente en estado 3 (USADO).',
-              'El sistema autogenera el correlativo único TCK-AAAA-NNNNN.',
-              'El precio proviene del contrato pactado o de la lista de precios referencial.',
+              'Escanea el QR del vale para verificar que esté en estado 1 (AUTORIZADO).',
+              'No se puede consumir más galones de los autorizados; el remanente se cierra en estado 3 (USADO).',
+              'Control de odómetro: el kilometraje nunca puede retroceder respecto al último despacho de la unidad.',
+              'La foto del surtidor queda vinculada al expediente del vale para auditoría contable.',
             ]}
           />
         </GlassCard>
@@ -372,7 +601,10 @@ export function AtencionPage() {
                         <Button
                           size="sm"
                           variant={isSel ? 'primary' : 'secondary'}
-                          onClick={() => setSelectedCodigo(v.codigoVale)}
+                          onClick={() => {
+                            setQrFraudAlert(null)
+                            setSelectedCodigo(v.codigoVale)
+                          }}
                         >
                           {isSel ? 'Seleccionado' : 'Seleccionar'}
                         </Button>
@@ -386,11 +618,17 @@ export function AtencionPage() {
         )}
       </GlassCard>
 
+      <QrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onCodeDetected={handleQrDetected}
+      />
+
       <ConfirmModal
         open={confirmOpen}
         title="Registrar atención y cerrar vale"
         message={`¿Confirmas el consumo real del vale ${selectedCodigo}?`}
-        detail={`Galones despachados: ${numero(cantNum)} de ${numero(maxGalones)} gal · Precio: ${moneda(precioNum)} · Importe: ${moneda(importeCalculado)}. Al confirmar pasará a 3 (USADO) con ticket automático.`}
+        detail={`Galones despachados: ${numero(cantNum)} de ${numero(maxGalones)} gal · Precio: ${moneda(precioNum)} · Importe: ${moneda(importeCalculado)}${kmNum ? ` · Odómetro: ${kmNum} km` : ''}${evidenciaFoto ? ' · Con foto adjunta' : ''}.`}
         confirmLabel="Confirmar atención"
         loading={mutation.isPending}
         onCancel={() => setConfirmOpen(false)}
@@ -399,6 +637,8 @@ export function AtencionPage() {
             codigoVale: selectedCodigo,
             cantidadConsumida: cantNum,
             precioReal: esContrato ? undefined : precioNum,
+            kilometraje: kmNum ?? undefined,
+            evidenciaFoto: evidenciaFoto ?? undefined,
           })
         }
       />

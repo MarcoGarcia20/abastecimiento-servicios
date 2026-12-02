@@ -6,7 +6,9 @@ import com.servicios.abastecimiento.exception.BusinessRuleException;
 import com.servicios.abastecimiento.exception.ResourceNotFoundException;
 import com.servicios.abastecimiento.model.LogisVales;
 import com.servicios.abastecimiento.model.Suministro;
+import com.servicios.abastecimiento.realtime.RealtimeEventService;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
+import com.servicios.abastecimiento.security.SecuritySanitizer;
 
 import jakarta.persistence.EntityManager;
 
@@ -29,15 +31,21 @@ public class ValesAtencionService {
     private final LogisValesRepository valesRepository;
     private final JdbcTemplate jdbcTemplate;
     private final EntityManager entityManager;
+    private final AuditoriaService auditoriaService;
+    private final RealtimeEventService realtimeEventService;
 
     public ValesAtencionService(
             LogisValesRepository valesRepository,
             JdbcTemplate jdbcTemplate,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            AuditoriaService auditoriaService,
+            RealtimeEventService realtimeEventService) {
 
         this.valesRepository = valesRepository;
         this.jdbcTemplate = jdbcTemplate;
         this.entityManager = entityManager;
+        this.auditoriaService = auditoriaService;
+        this.realtimeEventService = realtimeEventService;
     }
 
     /**
@@ -187,6 +195,35 @@ public class ValesAtencionService {
             );
         }
 
+        // 9.5. Validar odómetro (kilometraje no puede retroceder para la misma unidad móvil)
+        BigDecimal km = request.getKilometraje();
+        if (km != null) {
+            if (km.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessRuleException("El kilometraje del odómetro debe ser mayor que cero.");
+            }
+            BigDecimal maxPrevio = jdbcTemplate.queryForObject(
+                    "SELECT COALESCE(MAX(kilometraje), 0) FROM logis_vales WHERE codigo_unidad = ? AND estado IS TRUE AND estado_vale = 3 AND kilometraje IS NOT NULL",
+                    BigDecimal.class,
+                    vale.getCodigoUnidad()
+            );
+            if (maxPrevio != null && maxPrevio.compareTo(BigDecimal.ZERO) > 0 && km.compareTo(maxPrevio) < 0) {
+                throw new BusinessRuleException(
+                        "Control de odómetro: el kilometraje ingresado (" + km
+                        + " km) no puede ser menor al último registrado para la Unidad #"
+                        + vale.getCodigoUnidad() + " (" + maxPrevio + " km)."
+                );
+            }
+            vale.setKilometraje(km.setScale(1, RoundingMode.HALF_UP));
+        }
+
+        // 9.6. Validar evidencia fotográfica opcional (base64 data URL estricta anti-XSS)
+        String foto = SecuritySanitizer.validarImagenBase64(
+                request.getEvidenciaFoto(), 500_000, "evidencia fotográfica"
+        );
+        if (foto != null) {
+            vale.setEvidenciaFoto(foto);
+        }
+
         // 10. Generar automáticamente el número de ticket en el sistema
         LocalDateTime fechaAtencion = LocalDateTime.now();
         String ticketGenerado = generarTicket(YearMonth.from(fechaAtencion));
@@ -208,6 +245,27 @@ public class ValesAtencionService {
         // 13. Guardar de forma transaccional
         LogisVales guardado =
                 valesRepository.saveAndFlush(vale);
+
+        auditoriaService.registrar(
+                guardado.getCodTrabajador(),
+                null,
+                "OPERADOR",
+                "ATENDER_VALE",
+                "VALE",
+                guardado.getCodigoVale(),
+                "Despacho cerrado · Ticket " + guardado.getTicket() + " · " + guardado.getCantidadConsumida()
+                        + " gal (S/ " + guardado.getImporte() + ")"
+                        + (guardado.getKilometraje() != null ? " · Odómetro " + guardado.getKilometraje() + " km" : "")
+        );
+
+        realtimeEventService.publicarEventoVale(
+                "DESPACHADO",
+                guardado.getCodigoVale(),
+                3,
+                "Operador de Grifo",
+                "Vale #" + guardado.getCodigoVale() + " despachado (" + guardado.getCantidadConsumida()
+                        + " gal · S/ " + guardado.getImporte() + " · Ticket " + guardado.getTicket() + ")"
+        );
 
         // 14. Construir respuesta
         return new RegistrarAtencionResponse(

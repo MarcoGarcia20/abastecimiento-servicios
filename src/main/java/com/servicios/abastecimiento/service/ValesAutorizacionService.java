@@ -1,12 +1,16 @@
 package com.servicios.abastecimiento.service;
 
+import com.servicios.abastecimiento.dto.AutorizarLoteRequest;
+import com.servicios.abastecimiento.dto.AutorizarLoteResponse;
 import com.servicios.abastecimiento.dto.AutorizarValeRequest;
 import com.servicios.abastecimiento.dto.AutorizarValeResponse;
 import com.servicios.abastecimiento.exception.BusinessRuleException;
 import com.servicios.abastecimiento.exception.ResourceNotFoundException;
 import com.servicios.abastecimiento.model.LogisVales;
 import com.servicios.abastecimiento.model.Trabajador;
+import com.servicios.abastecimiento.realtime.RealtimeEventService;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
+import com.servicios.abastecimiento.security.SecuritySanitizer;
 
 import jakarta.persistence.EntityManager;
 
@@ -14,6 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Service
 public class ValesAutorizacionService {
@@ -21,16 +29,23 @@ public class ValesAutorizacionService {
     private static final int ESTADO_EMITIDO = 0;
     private static final int ESTADO_AUTORIZADO = 1;
     private static final String CARGO_JEFE = "JEFE";
+    private static final String CARGO_ADMIN = "ADMIN";
 
     private final LogisValesRepository logisValesRepository;
     private final EntityManager entityManager;
+    private final AuditoriaService auditoriaService;
+    private final RealtimeEventService realtimeEventService;
 
     public ValesAutorizacionService(
             LogisValesRepository logisValesRepository,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            AuditoriaService auditoriaService,
+            RealtimeEventService realtimeEventService) {
 
         this.logisValesRepository = logisValesRepository;
         this.entityManager = entityManager;
+        this.auditoriaService = auditoriaService;
+        this.realtimeEventService = realtimeEventService;
     }
 
     /**
@@ -91,11 +106,12 @@ public class ValesAutorizacionService {
             );
         }
 
-        if (!CARGO_JEFE.equalsIgnoreCase(autorizador.getCodCargo())) {
+        if (!CARGO_JEFE.equalsIgnoreCase(autorizador.getCodCargo())
+                && !CARGO_ADMIN.equalsIgnoreCase(autorizador.getCodCargo())) {
             throw new BusinessRuleException(
                     "El trabajador con DNI '" + dniAutorizador
                     + "' tiene el cargo '" + autorizador.getCodCargo()
-                    + "'. Regla de negocio: Solo un trabajador con cargo JEFE puede autorizar un vale."
+                    + "'. Regla de negocio: Solo un trabajador con cargo JEFE o ADMIN puede autorizar un vale."
             );
         }
 
@@ -173,19 +189,44 @@ public class ValesAutorizacionService {
             );
         }
 
-        // 10. Actualizar estado y registrar al único Jefe autorizador
+        // 10. Actualizar estado, firma digital opcional y registrar al único Jefe autorizador
         LocalDateTime fechaAutorizacion = LocalDateTime.now();
         vale.setEstadoVale(ESTADO_AUTORIZADO);
         vale.setUsuarioAutoriza(dniAutorizador);
         vale.setFechaAutorizacion(fechaAutorizacion);
 
+        String firma = SecuritySanitizer.validarImagenBase64(
+                request.getFirmaAutorizador(), 350_000, "firma del autorizador"
+        );
+        if (firma != null) {
+            vale.setFirmaAutorizador(firma);
+        }
+
         // 11. Guardar cambios en PostgreSQL
         LogisVales valeGuardado =
                 logisValesRepository.saveAndFlush(vale);
 
+        auditoriaService.registrar(
+                dniAutorizador,
+                null,
+                autorizador.getCodCargo(),
+                "AUTORIZAR_VALE",
+                "VALE",
+                valeGuardado.getCodigoVale(),
+                "Vale autorizado" + (valeGuardado.getFirmaAutorizador() != null ? " con firma manuscrita digital" : "")
+        );
+
+        realtimeEventService.publicarEventoVale(
+                "AUTORIZADO",
+                valeGuardado.getCodigoVale(),
+                1,
+                autorizador.getCodCargo() + " DNI " + dniAutorizador,
+                "Vale #" + valeGuardado.getCodigoVale() + " autorizado y listo para despacho con QR"
+        );
+
         // 12. Construir respuesta
         return new AutorizarValeResponse(
-                "Vale autorizado correctamente por el Jefe DNI " + dniAutorizador,
+                "Vale autorizado correctamente por DNI " + dniAutorizador,
                 valeGuardado.getCodigoVale(),
                 estadoAnterior,
                 valeGuardado.getEstadoVale(),
@@ -193,6 +234,40 @@ public class ValesAutorizacionService {
                 valeGuardado.getUsuarioAutoriza(),
                 valeGuardado.getFechaEmision(),
                 valeGuardado.getFechaAutorizacion()
+        );
+    }
+
+    @Transactional
+    public AutorizarLoteResponse autorizarLote(AutorizarLoteRequest request) {
+        if (request == null || request.getCodigosVales() == null || request.getCodigosVales().isEmpty()) {
+            throw new BusinessRuleException("Debe seleccionar al menos un vale para autorizar en lote.");
+        }
+        Set<String> unicos = new LinkedHashSet<>();
+        for (String c : request.getCodigosVales()) {
+            if (c != null && !c.isBlank()) {
+                unicos.add(c.trim());
+            }
+        }
+        if (unicos.isEmpty()) {
+            throw new BusinessRuleException("Debe seleccionar al menos un código de vale válido.");
+        }
+
+        List<String> autorizados = new ArrayList<>();
+        for (String codigo : unicos) {
+            AutorizarValeRequest single = new AutorizarValeRequest(
+                    codigo,
+                    request.getDniAutorizador(),
+                    request.getFirmaAutorizador()
+            );
+            AutorizarValeResponse r = autorizarVale(single);
+            autorizados.add(r.getCodigoVale());
+        }
+
+        return new AutorizarLoteResponse(
+                String.format("Se autorizaron %d vale(s) correctamente en lote.", autorizados.size()),
+                autorizados.size(),
+                request.getDniAutorizador().trim(),
+                autorizados
         );
     }
 

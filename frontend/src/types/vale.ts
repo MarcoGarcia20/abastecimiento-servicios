@@ -29,6 +29,10 @@ export interface Vale {
   fechaAnulacion: string | null
   observacionAnulacion: string | null
   estado: boolean
+  kilometraje?: number | null
+  firmaChofer?: string | null
+  firmaAutorizador?: string | null
+  evidenciaFoto?: string | null
 }
 
 export interface RegistroValeRequest {
@@ -43,6 +47,7 @@ export interface RegistroValeRequest {
   codCentrocosto: string
   codigoUnidad: number
   observacion?: string
+  firmaChofer?: string | null
 }
 
 export interface RegistroValeResponse {
@@ -57,6 +62,20 @@ export interface RegistroValeResponse {
 export interface AutorizarValeRequest {
   codigoVale: string
   dniAutorizador: string
+  firmaAutorizador?: string | null
+}
+
+export interface AutorizarLoteRequest {
+  codigosVales: string[]
+  dniAutorizador: string
+  firmaAutorizador?: string | null
+}
+
+export interface AutorizarLoteResponse {
+  mensaje: string
+  cantidadAutorizados: number
+  usuarioAutoriza: string
+  codigosAutorizados: string[]
 }
 
 export interface AutorizarValeResponse {
@@ -74,6 +93,8 @@ export interface RegistrarAtencionRequest {
   codigoVale: string
   cantidadConsumida: number
   precioReal?: number | null
+  kilometraje?: number | null
+  evidenciaFoto?: string | null
 }
 
 export interface RegistrarAtencionResponse {

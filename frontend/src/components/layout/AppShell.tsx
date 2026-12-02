@@ -2,16 +2,20 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
+  ChevronRight,
   Lock,
   LogOut,
   Menu,
+  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  UserCircle2,
   X,
 } from 'lucide-react'
 import { NAV_ITEMS, type NavItem } from './navConfig'
 import { useAuth } from '@/app/AuthContext'
+import { useRealtime } from '@/app/RealtimeContext'
 import { useToast } from '@/app/ToastContext'
 import { useVales } from '@/hooks/useVales'
 import type { Vale } from '@/types/vale'
@@ -19,8 +23,11 @@ import type { ModuleId } from '@/types/auth'
 import { MODULE_OWNERS, getInitials, getRoleMeta } from '@/lib/permissions'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { NotificationBell } from './NotificationBell'
 import { ValeDrawer } from '@/components/ui/ValeDrawer'
 import { SpotlightCommand } from '@/components/ui/SpotlightCommand'
+import { CopilotoFlotante } from '@/components/ui/CopilotoFlotante'
+import { LiveChatDrawer } from '@/components/chat/LiveChatDrawer'
 import { cn } from '@/lib/formatters'
 
 const SIDEBAR_STORAGE_KEY = 'logistica360-sidebar'
@@ -29,8 +36,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, logout, canAccess } = useAuth()
+  const { connected, onlineUsers, unreadCount, typingByCanal, setChatOpen } = useRealtime()
   const { notify } = useToast()
   const { data: vales = [], isError } = useVales()
+  const someoneTyping = Object.values(typingByCanal).some((list) => list.length > 0)
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
@@ -44,7 +53,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [drawerVale, setDrawerVale] = useState<Vale | null>(null)
   const [shakingId, setShakingId] = useState<ModuleId | null>(null)
 
-  const currentNav = NAV_ITEMS.find((item) => item.path === pathname) ?? NAV_ITEMS[0]
+  const currentNav =
+    pathname === '/perfil'
+      ? {
+          id: 'panel' as ModuleId,
+          path: '/perfil',
+          label: 'Mi perfil',
+          group: 'general' as const,
+          tag: 'CUENTA PERSONAL',
+          subtitle: 'Actualiza tus datos editables, cambia tu contraseña y revisa tus permisos activos.',
+          icon: UserCircle2,
+        }
+      : (NAV_ITEMS.find((item) => item.path === pathname) ?? NAV_ITEMS[0])
   const roleMeta = getRoleMeta(user?.codCargo)
 
   useEffect(() => {
@@ -88,10 +108,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     navigate('/login', { replace: true })
   }
 
-  const groups: Array<{ id: 'general' | 'ciclo' | 'control'; title: string }> = [
+  const groups: Array<{ id: 'general' | 'ciclo' | 'control' | 'admin'; title: string }> = [
     { id: 'general', title: 'Resumen' },
     { id: 'ciclo', title: 'Ciclo del Vale' },
     { id: 'control', title: 'Liquidación y Control' },
+    { id: 'admin', title: 'Inteligencia y Gobierno' },
   ]
 
   const renderSidebar = (isCompact: boolean, isMobile = false) => (
@@ -209,19 +230,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      {/* Active User Profile + Logout */}
+      {/* Active User Profile + Mi Perfil + Logout */}
       <div className="mt-4 space-y-2.5 border-t border-slate-200/70 pt-4 dark:border-white/10">
         {isCompact ? (
           <div className="flex flex-col items-center gap-2">
-            <div
-              title={`${user?.nombreCompleto} · ${roleMeta.label}`}
+            <button
+              type="button"
+              onClick={() => navigate('/perfil')}
+              title={`Mi perfil · ${user?.nombreCompleto} (${roleMeta.label})`}
               className={cn(
-                'flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br text-xs font-bold text-white shadow-sm',
+                'flex h-10 w-10 cursor-pointer items-center justify-center rounded-2xl bg-gradient-to-br text-xs font-bold text-white shadow-sm transition hover:scale-105',
                 roleMeta.gradient,
               )}
             >
               {getInitials(user?.nombreCompleto)}
-            </div>
+            </button>
             <button
               type="button"
               onClick={handleLogout}
@@ -234,7 +257,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : (
           <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/90 p-3 dark:border-white/10 dark:bg-[#1C202B]/80">
-            <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/perfil')}
+              className="group flex w-full cursor-pointer items-center gap-2.5 rounded-xl p-1 text-left transition hover:bg-white/75 dark:hover:bg-white/5"
+              title="Abrir Mi perfil"
+            >
               <div
                 className={cn(
                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white shadow-sm',
@@ -244,7 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {getInitials(user?.nombreCompleto)}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                <div className="truncate text-xs font-bold text-slate-900 group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400">
                   {user?.nombreCompleto || 'Usuario activo'}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1.5">
@@ -257,21 +285,30 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {roleMeta.short}
                   </span>
                   <span className="truncate font-mono text-[10px] text-slate-400">
-                    {user?.dni}
+                    Mi perfil
                   </span>
                 </div>
               </div>
-            </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-orange-500" />
+            </button>
 
             <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 dark:border-white/10">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 <span
                   className={cn(
                     'h-2 w-2 rounded-full',
-                    isError ? 'bg-rose-500' : 'bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.75)]',
+                    isError
+                      ? 'bg-rose-500'
+                      : connected
+                        ? 'animate-pulse bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]'
+                        : 'bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.75)]',
                   )}
                 />
-                {isError ? 'Sin conexión' : 'En línea'}
+                {isError
+                  ? 'Sin conexión'
+                  : connected
+                    ? `En vivo · ${Math.max(1, onlineUsers.length)}`
+                    : 'En línea'}
               </div>
 
               <button
@@ -384,6 +421,31 @@ export function AppShell({ children }: { children: ReactNode }) {
               </kbd>
             </button>
 
+            {/* Live Team Chat Trigger */}
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              title="Chat operativo en vivo"
+              aria-label="Abrir chat operativo en vivo"
+              className="relative flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/85 px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-orange-400/60 hover:text-orange-600 dark:border-white/10 dark:bg-[#1C202B]/90 dark:text-slate-200 dark:hover:border-orange-400/50 dark:hover:text-orange-400"
+            >
+              <span className="relative flex items-center">
+                <MessageCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                {connected && (
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1C202B]" />
+                )}
+              </span>
+              <span className="hidden sm:inline">
+                {someoneTyping ? 'Escribiendo...' : 'Chat'}
+              </span>
+              {unreadCount > 0 && (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-extrabold text-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+
+            <NotificationBell />
             <ThemeToggle />
           </div>
         </header>
@@ -435,6 +497,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         onSelectVale={(v) => setDrawerVale(v)}
       />
       <ValeDrawer vale={drawerVale} onClose={() => setDrawerVale(null)} />
+      <LiveChatDrawer />
+      <CopilotoFlotante />
     </div>
   )
 }

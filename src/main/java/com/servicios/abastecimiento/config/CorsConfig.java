@@ -24,15 +24,17 @@ public class CorsConfig implements WebMvcConfigurer {
                         "http://localhost:5173",
                         "http://127.0.0.1:5173",
                         "http://localhost:8080",
-                        "http://127.0.0.1:8080"
+                        "http://127.0.0.1:8080",
+                        "http://localhost:8081",
+                        "https://logistica360-82b0.onrender.com"
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("*");
+                .allowedHeaders("Authorization", "Content-Type", "Accept", "X-Requested-With");
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(roleAuthorizationInterceptor)
-                .addPathPatterns("/api/vales/**");
+                .addPathPatterns("/api/vales/**", "/api/admin/**", "/api/inteligencia/**", "/api/chat/**");
     }
 }

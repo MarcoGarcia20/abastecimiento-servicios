@@ -8,6 +8,7 @@ SET standard_conforming_strings = on;
 SET check_function_bodies = false;
 SET client_min_messages = warning;
 
+DROP TABLE IF EXISTS public.auditoria_sistema CASCADE;
 DROP TABLE IF EXISTS public.logis_vales CASCADE;
 DROP TABLE IF EXISTS public.usuario_sistema CASCADE;
 DROP TABLE IF EXISTS public.logis_contrato_detalle CASCADE;
@@ -51,6 +52,7 @@ CREATE TABLE public.localidad (
 CREATE TABLE public.centro_costo (
     cod_centro_costo character varying(15) NOT NULL,
     descripcion character varying(200) NOT NULL,
+    presupuesto_mensual numeric(14,2) DEFAULT 3000.00,
     CONSTRAINT centro_costo_pkey PRIMARY KEY (cod_centro_costo)
 );
 
@@ -96,6 +98,11 @@ CREATE TABLE public.trabajador (
 CREATE TABLE public.proveedor (
     cod_proveedor character varying(11) NOT NULL,
     razon_social character varying(250) NOT NULL,
+    latitud numeric(10,7),
+    longitud numeric(10,7),
+    direccion character varying(250),
+    cod_zonal character varying(2),
+    cod_localidad character varying(2),
     CONSTRAINT proveedor_pkey PRIMARY KEY (cod_proveedor),
     CONSTRAINT chk_proveedor_ruc_11 CHECK (length((cod_proveedor)::text) = 11)
 );
@@ -176,6 +183,10 @@ CREATE TABLE public.logis_vales (
     fecha_anulacion timestamp without time zone,
     estado_comprobante boolean DEFAULT false,
     estado boolean DEFAULT true,
+    kilometraje numeric(10,1),
+    firma_chofer text,
+    firma_autorizador text,
+    evidencia_foto text,
     CONSTRAINT logis_vales_pkey PRIMARY KEY (codigo_vale),
     CONSTRAINT chk_vale_estado_permitido CHECK (estado_vale IN (0, 1, 3, 4)),
     CONSTRAINT chk_cantidad_emitida CHECK (cantidad_emitida > (0)::numeric),
@@ -214,3 +225,35 @@ CREATE TABLE public.usuario_sistema (
     CONSTRAINT uk_usuario_correo UNIQUE (correo),
     CONSTRAINT fk_usuario_trabajador FOREIGN KEY (dni) REFERENCES public.trabajador(dni)
 );
+
+-- 10. BITÁCORA DE AUDITORÍA INMUTABLE
+CREATE TABLE public.auditoria_sistema (
+    id_auditoria bigserial NOT NULL,
+    fecha_evento timestamp without time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    usuario_dni character varying(8),
+    usuario_nombre character varying(180),
+    rol character varying(20),
+    accion character varying(50) NOT NULL,
+    entidad character varying(40) NOT NULL,
+    entidad_id character varying(30),
+    detalle text,
+    CONSTRAINT auditoria_sistema_pkey PRIMARY KEY (id_auditoria)
+);
+
+CREATE INDEX idx_auditoria_fecha ON public.auditoria_sistema USING btree (fecha_evento DESC);
+CREATE INDEX idx_auditoria_accion ON public.auditoria_sistema USING btree (accion);
+
+
+CREATE TABLE IF NOT EXISTS public.chat_mensajes (
+    id_mensaje       BIGSERIAL PRIMARY KEY,
+    canal            VARCHAR(30)  NOT NULL DEFAULT 'general',
+    remitente_dni    VARCHAR(8)   NOT NULL,
+    remitente_nombre VARCHAR(120) NOT NULL,
+    remitente_rol    VARCHAR(20)  NOT NULL,
+    contenido        VARCHAR(800) NOT NULL,
+    codigo_vale_ref  VARCHAR(15),
+    fecha_envio      TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_mensajes_canal_fecha
+    ON public.chat_mensajes USING btree (canal, fecha_envio DESC);

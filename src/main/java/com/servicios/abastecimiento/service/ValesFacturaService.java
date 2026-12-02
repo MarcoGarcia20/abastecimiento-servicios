@@ -6,6 +6,7 @@ import com.servicios.abastecimiento.dto.AsociarFacturaResponse;
 import com.servicios.abastecimiento.exception.BusinessRuleException;
 import com.servicios.abastecimiento.exception.ResourceNotFoundException;
 import com.servicios.abastecimiento.model.LogisVales;
+import com.servicios.abastecimiento.realtime.RealtimeEventService;
 import com.servicios.abastecimiento.repository.LogisValesRepository;
 
 import org.springframework.stereotype.Service;
@@ -21,11 +22,17 @@ import java.util.Set;
 public class ValesFacturaService {
 
     private final LogisValesRepository logisValesRepository;
+    private final AuditoriaService auditoriaService;
+    private final RealtimeEventService realtimeEventService;
 
     public ValesFacturaService(
-            LogisValesRepository logisValesRepository) {
+            LogisValesRepository logisValesRepository,
+            AuditoriaService auditoriaService,
+            RealtimeEventService realtimeEventService) {
 
         this.logisValesRepository = logisValesRepository;
+        this.auditoriaService = auditoriaService;
+        this.realtimeEventService = realtimeEventService;
     }
 
     /**
@@ -197,6 +204,26 @@ public class ValesFacturaService {
         List<LogisVales> valesGuardados =
                 logisValesRepository.saveAll(valesParaAsociar);
 
+        auditoriaService.registrar(
+                null,
+                "Contabilidad",
+                "CONTADOR",
+                "ASOCIAR_FACTURA",
+                "FACTURA",
+                String.valueOf(codigoFactura),
+                "Factura N° " + codigoFactura + " asociada a " + valesGuardados.size()
+                        + " vale(s) · Total S/ " + totalFacturado
+        );
+
+        realtimeEventService.publicarEventoVale(
+                "FACTURADO",
+                codigos.get(0),
+                3,
+                "Contabilidad",
+                "Factura #" + codigoFactura + " liquidada con " + valesGuardados.size()
+                        + " vale(s) · Total S/ " + totalFacturado
+        );
+
         // 6. Preparar respuesta
         String mensaje = String.format(
                 "Factura N° %d asociada exitosamente a %d vale(s). "
@@ -273,9 +300,20 @@ public class ValesFacturaService {
             );
         }
 
+        Integer facturaAnterior = vale.getCodigoFactura();
         vale.setCodigoFactura(null);
 
-        return logisValesRepository.save(vale);
+        LogisVales guardado = logisValesRepository.save(vale);
+        auditoriaService.registrar(
+                null,
+                "Contabilidad",
+                "CONTADOR",
+                "DESASOCIAR_FACTURA",
+                "VALE",
+                codigo,
+                "Factura N° " + facturaAnterior + " desasociada del vale " + codigo
+        );
+        return guardado;
     }
 
     /**

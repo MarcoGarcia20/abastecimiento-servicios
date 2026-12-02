@@ -1,10 +1,11 @@
-
 package com.servicios.abastecimiento.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "centro_costo")
@@ -16,6 +17,9 @@ public class CentroCosto {
 
     @Column(name = "descripcion", length = 200, nullable = false)
     private String descripcion;
+
+    @Column(name = "presupuesto_mensual", precision = 14, scale = 2)
+    private BigDecimal presupuestoMensual;
 
     public CentroCosto() {
     }
@@ -34,5 +38,13 @@ public class CentroCosto {
 
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
+    }
+
+    public BigDecimal getPresupuestoMensual() {
+        return presupuestoMensual;
+    }
+
+    public void setPresupuestoMensual(BigDecimal presupuestoMensual) {
+        this.presupuestoMensual = presupuestoMensual;
     }
 }

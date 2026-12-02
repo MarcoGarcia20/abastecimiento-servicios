@@ -97,6 +97,18 @@ public class LogisVales {
     @Column(name = "estado")
     private Boolean estado = true;
 
+    @Column(name = "kilometraje", precision = 10, scale = 1)
+    private BigDecimal kilometraje;
+
+    @Column(name = "firma_chofer", columnDefinition = "TEXT")
+    private String firmaChofer;
+
+    @Column(name = "firma_autorizador", columnDefinition = "TEXT")
+    private String firmaAutorizador;
+
+    @Column(name = "evidencia_foto", columnDefinition = "TEXT")
+    private String evidenciaFoto;
+
     public LogisVales() {
     }
 
@@ -323,5 +335,37 @@ public class LogisVales {
 
     public void setEstado(Boolean estado) {
         this.estado = estado;
+    }
+
+    public BigDecimal getKilometraje() {
+        return kilometraje;
+    }
+
+    public void setKilometraje(BigDecimal kilometraje) {
+        this.kilometraje = kilometraje;
+    }
+
+    public String getFirmaChofer() {
+        return firmaChofer;
+    }
+
+    public void setFirmaChofer(String firmaChofer) {
+        this.firmaChofer = firmaChofer;
+    }
+
+    public String getFirmaAutorizador() {
+        return firmaAutorizador;
+    }
+
+    public void setFirmaAutorizador(String firmaAutorizador) {
+        this.firmaAutorizador = firmaAutorizador;
+    }
+
+    public String getEvidenciaFoto() {
+        return evidenciaFoto;
+    }
+
+    public void setEvidenciaFoto(String evidenciaFoto) {
+        this.evidenciaFoto = evidenciaFoto;
     }
 }

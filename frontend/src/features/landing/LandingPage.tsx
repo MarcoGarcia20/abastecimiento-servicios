@@ -245,26 +245,26 @@ export function LandingPage() {
             <div className="mt-8 grid grid-cols-3 gap-3 border-t border-slate-200/80 pt-6 dark:border-white/10">
               <div>
                 <div className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-                  4 Roles
+                  5 Roles
                 </div>
                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Accesos segregados
+                  Admin y equipo operativo
                 </div>
               </div>
               <div>
                 <div className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-                  100%
+                  QR + GPS
                 </div>
                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Trazabilidad del vale
+                  Escáner y mapa de grifos
                 </div>
               </div>
               <div>
                 <div className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-                  A4 PDF
+                  Antifraude
                 </div>
                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Comprobante inmediato
+                  Alertas, firma y auditoría
                 </div>
               </div>
             </div>
