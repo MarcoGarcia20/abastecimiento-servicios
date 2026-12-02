@@ -79,6 +79,28 @@ public class RealtimeEventService {
     }
 
     public void publicarMensajeChat(ChatMensaje msg) {
+        difundirChatPayload("CHAT_MESSAGE", msg);
+    }
+
+    public void publicarMensajeActualizado(ChatMensaje msg) {
+        difundirChatPayload("CHAT_MESSAGE_UPDATED", msg);
+    }
+
+    private void difundirChatPayload(String eventType, ChatMensaje msg) {
+        Map<String, Object> data = serializarMensaje(msg);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("type", eventType);
+        payload.put("mensaje", data);
+
+        if (SecuritySanitizer.esCanalPrivado(msg.getCanal())) {
+            String[] participantes = SecuritySanitizer.participantesCanalPrivado(msg.getCanal());
+            broadcastToDnis(payload, null, participantes);
+        } else {
+            broadcast(payload, null);
+        }
+    }
+
+    private Map<String, Object> serializarMensaje(ChatMensaje msg) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("idMensaje", msg.getIdMensaje());
         data.put("canal", msg.getCanal());
@@ -88,17 +110,20 @@ public class RealtimeEventService {
         data.put("contenido", msg.getContenido());
         data.put("codigoValeRef", msg.getCodigoValeRef());
         data.put("fechaEnvio", msg.getFechaEnvio() != null ? msg.getFechaEnvio().format(ISO) : LocalDateTime.now().format(ISO));
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("type", "CHAT_MESSAGE");
-        payload.put("mensaje", data);
-
-        if (SecuritySanitizer.esCanalPrivado(msg.getCanal())) {
-            String[] participantes = SecuritySanitizer.participantesCanalPrivado(msg.getCanal());
-            broadcastToDnis(payload, null, participantes);
-        } else {
-            broadcast(payload, null);
-        }
+        data.put("tipoMensaje", msg.getTipoMensaje() != null ? msg.getTipoMensaje() : "TEXT");
+        data.put("archivoNombre", msg.getArchivoNombre());
+        data.put("archivoMime", msg.getArchivoMime());
+        data.put("archivoData", msg.getArchivoData());
+        data.put("audioDuracion", msg.getAudioDuracion());
+        data.put("latitud", msg.getLatitud());
+        data.put("longitud", msg.getLongitud());
+        data.put("ubicacionEtiqueta", msg.getUbicacionEtiqueta());
+        data.put("replyToId", msg.getReplyToId());
+        data.put("replyToNombre", msg.getReplyToNombre());
+        data.put("replyToPreview", msg.getReplyToPreview());
+        data.put("eliminadoTodos", Boolean.TRUE.equals(msg.getEliminadoTodos()));
+        data.put("reacciones", msg.getReacciones() != null ? msg.getReacciones() : "");
+        return data;
     }
 
     public void difundirEscribiendo(

@@ -107,7 +107,7 @@ export function VerificarPublicPage() {
               <div className="relative z-10 mt-5 flex flex-wrap items-center gap-3 border-t border-white/15 pt-4 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 font-mono text-[11px] text-orange-300">
                   <Fingerprint className="h-3.5 w-3.5" />
-                  SHA-256: {data.huellaDigital}
+                  Código de verificación: {data.huellaDigital}
                 </span>
                 {data.tieneFirmaDigital && (
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500/15 px-3 py-1.5 text-[11px] font-semibold text-teal-200">

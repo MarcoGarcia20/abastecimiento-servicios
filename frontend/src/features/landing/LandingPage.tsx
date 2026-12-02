@@ -20,6 +20,7 @@ import { useAuth } from '@/app/AuthContext'
 import { ROLE_META } from '@/lib/permissions'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { InstallAppButton } from '@/components/ui/InstallAppButton'
 import { Button } from '@/components/ui/Primitives'
 import { cn } from '@/lib/formatters'
 import type { CargoCodigo } from '@/types/catalogo'
@@ -170,6 +171,7 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <InstallAppButton variant="pill" />
             <ThemeToggle />
             {isAuthenticated && user ? (
               <Button size="sm" onClick={() => navigate('/panel')}>

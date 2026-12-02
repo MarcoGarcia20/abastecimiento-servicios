@@ -75,6 +75,7 @@ export function GrifosMap({
   const [userPos, setUserPos] = useState<[number, number] | null>(null)
   const [locating, setLocating] = useState(false)
   const [gpsStatus, setGpsStatus] = useState<string | null>(null)
+  const [sizeTick, setSizeTick] = useState(0)
 
   const validGrifos = useMemo(
     () => grifos.filter((g) => g.latitud != null && g.longitud != null),
@@ -102,25 +103,58 @@ export function GrifosMap({
     return [...withPrice].sort((a, b) => (a.minPrecio ?? 999) - (b.minPrecio ?? 999))[0]
   }, [enriched])
 
-  // Inicializar mapa Leaflet
+  // Inicializar mapa Leaflet (con corrección de tamaño para celulares y secciones animadas)
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
 
-    const map = L.map(containerRef.current, {
+    const container = containerRef.current
+    const map = L.map(container, {
       center: PIURA_CENTER,
       zoom: 11,
       scrollWheelZoom: false,
+      zoomControl: true,
     })
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: 18,
+      keepBuffer: 4,
+      updateWhenIdle: false,
+      crossOrigin: true,
     }).addTo(map)
 
     layerGroupRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
 
+    // Recalcular tamaño cuando el contenedor termina de desplegarse o cambia (móvil, rotación, teclado)
+    let resizeTimer: number | null = null
+    const refreshSize = () => {
+      if (!mapRef.current) return
+      mapRef.current.invalidateSize({ animate: false })
+      setSizeTick((t) => t + 1)
+    }
+    const scheduleRefresh = () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(refreshSize, 120)
+    }
+
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleRefresh) : null
+    observer?.observe(container)
+    window.addEventListener('orientationchange', scheduleRefresh)
+    window.addEventListener('resize', scheduleRefresh)
+
+    const t1 = window.setTimeout(refreshSize, 250)
+    const t2 = window.setTimeout(refreshSize, 700)
+    const t3 = window.setTimeout(refreshSize, 1400)
+
     return () => {
+      observer?.disconnect()
+      window.removeEventListener('orientationchange', scheduleRefresh)
+      window.removeEventListener('resize', scheduleRefresh)
+      if (resizeTimer) window.clearTimeout(resizeTimer)
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+      window.clearTimeout(t3)
       map.remove()
       mapRef.current = null
       layerGroupRef.current = null
@@ -267,7 +301,7 @@ export function GrifosMap({
         // Ignorar carrera transitoria mientras el acordeón se anima
       }
     }
-  }, [enriched, selectedProveedor, userPos, mode, pickedCoords, masCercano, onSelectGrifo])
+  }, [enriched, selectedProveedor, userPos, mode, pickedCoords, masCercano, onSelectGrifo, sizeTick])
 
   const locateMe = () => {
     if (!navigator.geolocation) {

@@ -25,6 +25,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
                     + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                     + "font-src 'self' https://fonts.gstatic.com data:; "
                     + "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.openstreetmap.org; "
+                    + "media-src 'self' data: blob:; "
                     + "connect-src 'self' ws: wss:; "
                     + "frame-ancestors 'none'; "
                     + "object-src 'none'; "
@@ -41,7 +42,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
         response.setHeader("X-Frame-Options", "DENY");
         response.setHeader("X-XSS-Protection", "0");
         response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-        response.setHeader("Permissions-Policy", "geolocation=(self), camera=(self), microphone=()");
+        response.setHeader("Permissions-Policy", "geolocation=(self), camera=(self), microphone=(self)");
 
         String uri = request.getRequestURI();
         // No romper Swagger UI inline scripts si se consulta /swagger-ui

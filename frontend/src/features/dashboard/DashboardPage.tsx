@@ -760,11 +760,6 @@ export function DashboardPage() {
                   )
                 })}
               </div>
-              <div className="mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/[0.06] px-3.5 py-2.5 text-[11px] text-slate-600 dark:text-slate-300">
-                <strong className="text-orange-700 dark:text-orange-300">Tip rápido:</strong> Abre el{' '}
-                <strong>Copiloto 360</strong> en la esquina inferior derecha para consultar alertas,
-                grifos más económicos o rendimiento de flota al instante.
-              </div>
             </>
           ) : (
             <>

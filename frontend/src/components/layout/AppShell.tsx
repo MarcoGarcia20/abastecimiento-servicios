@@ -26,8 +26,9 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { NotificationBell } from './NotificationBell'
 import { ValeDrawer } from '@/components/ui/ValeDrawer'
 import { SpotlightCommand } from '@/components/ui/SpotlightCommand'
-import { CopilotoFlotante } from '@/components/ui/CopilotoFlotante'
+import { InstallAppButton } from '@/components/ui/InstallAppButton'
 import { LiveChatDrawer } from '@/components/chat/LiveChatDrawer'
+import { ChatNotificationBanner } from '@/components/chat/ChatNotificationBanner'
 import { cn } from '@/lib/formatters'
 
 const SIDEBAR_STORAGE_KEY = 'logistica360-sidebar'
@@ -254,9 +255,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <LogOut className="h-4 w-4" />
             </button>
+            <InstallAppButton variant="sidebar-compact" />
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/90 p-3 dark:border-white/10 dark:bg-[#1C202B]/80">
+          <div>
+            <InstallAppButton variant="sidebar" />
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8F7F4]/90 p-3 dark:border-white/10 dark:bg-[#1C202B]/80">
             <button
               type="button"
               onClick={() => navigate('/perfil')}
@@ -320,6 +324,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Salir
               </button>
             </div>
+          </div>
           </div>
         )}
       </div>
@@ -497,8 +502,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         onSelectVale={(v) => setDrawerVale(v)}
       />
       <ValeDrawer vale={drawerVale} onClose={() => setDrawerVale(null)} />
+      <ChatNotificationBanner />
       <LiveChatDrawer />
-      <CopilotoFlotante />
     </div>
   )
 }

@@ -22,6 +22,10 @@ public final class SecuritySanitizer {
     private static final Pattern SAFE_IMAGE_DATA_URL = Pattern.compile(
             "^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\\r\\n]+$"
     );
+    private static final Pattern SAFE_CHAT_MEDIA_URL = Pattern.compile(
+            "^data:(image/(png|jpeg|jpg|webp|gif)|audio/(webm|ogg|mp4|mpeg|wav|aac)(;codecs=[a-zA-Z0-9._-]+)?|application/pdf|text/plain|application/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet|application/vnd\\.ms-excel|application/msword|application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document);base64,[A-Za-z0-9+/=\\r\\n]+$"
+    );
+    private static final Set<String> REACCIONES_PERMITIDAS = Set.of("👍", "❤️", "😂", "🔥", "✅", "😮");
     private static final Pattern VALE_MENTION = Pattern.compile("#(\\d{10})");
     private static final Pattern DM_CANAL_PATTERN = Pattern.compile("^dm:(\\d{8}):(\\d{8})$");
     private static final Set<String> CANALES_PERMITIDOS = Set.of("general", "despacho", "alertas");
@@ -81,6 +85,33 @@ public final class SecuritySanitizer {
             );
         }
         return trimmed;
+    }
+
+    /**
+     * Valida adjuntos del chat (imágenes, notas de voz, PDF, Excel, Word, TXT) en Base64
+     * bloqueando HTML, SVG ejecutable o cargas que superen el límite seguro.
+     */
+    public static String validarAdjuntoChat(String dataUrl, int maxChars) {
+        if (dataUrl == null || dataUrl.isBlank()) {
+            return null;
+        }
+        String trimmed = dataUrl.trim();
+        if (trimmed.length() > maxChars) {
+            throw new BusinessRuleException("El archivo o audio adjunto excede el tamaño máximo permitido (2 MB).");
+        }
+        if (!SAFE_CHAT_MEDIA_URL.matcher(trimmed).matches()) {
+            throw new BusinessRuleException(
+                    "Tipo de archivo no permitido por seguridad. Solo imágenes, audios, PDF, Excel, Word o TXT."
+            );
+        }
+        return trimmed;
+    }
+
+    public static String validarReaccion(String emoji) {
+        if (emoji == null || !REACCIONES_PERMITIDAS.contains(emoji.trim())) {
+            throw new BusinessRuleException("Reacción no permitida.");
+        }
+        return emoji.trim();
     }
 
     /**

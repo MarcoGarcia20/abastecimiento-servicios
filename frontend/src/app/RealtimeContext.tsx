@@ -12,9 +12,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from './AuthContext'
 import { useToast } from './ToastContext'
 import { getAuthToken, requestJson } from '@/services/apiClient'
+import { playLiveSync, playMessageReceived, playMessageSent } from '@/lib/soundEngine'
 
 export type GrupoCanal = 'general' | 'despacho' | 'alertas'
-export type ChatCanal = string // GrupoCanal o privado "dm:dniMenor:dniMayor"
+export type ChatCanal = string
+export type TipoMensajeChat = 'TEXT' | 'IMAGE' | 'FILE' | 'AUDIO' | 'LOCATION'
 
 export interface OnlineUser {
   dni: string
@@ -43,6 +45,33 @@ export interface ChatMensaje {
   contenido: string
   codigoValeRef?: string | null
   fechaEnvio: string
+  tipoMensaje?: TipoMensajeChat
+  archivoNombre?: string | null
+  archivoMime?: string | null
+  archivoData?: string | null
+  audioDuracion?: number | null
+  latitud?: number | null
+  longitud?: number | null
+  ubicacionEtiqueta?: string | null
+  replyToId?: number | null
+  replyToNombre?: string | null
+  replyToPreview?: string | null
+  eliminadoTodos?: boolean
+  reacciones?: string
+}
+
+export interface EnviarMensajePayload {
+  canal: ChatCanal
+  contenido?: string
+  tipoMensaje?: TipoMensajeChat
+  archivoNombre?: string
+  archivoMime?: string
+  archivoData?: string
+  audioDuracion?: number
+  latitud?: number
+  longitud?: number
+  ubicacionEtiqueta?: string
+  replyToId?: number | null
 }
 
 export interface TypingUser {
@@ -77,13 +106,21 @@ interface RealtimeContextValue {
   setChatOpen: (open: boolean) => void
   activeCanal: ChatCanal
   setActiveCanal: (canal: ChatCanal) => void
+  pendingOpenContactDni: string | null
+  clearPendingOpenContact: () => void
   mensajesPorCanal: Record<string, ChatMensaje[]>
   typingByCanal: Record<string, TypingUser[]>
   unreadPorCanal: Record<string, number>
   unreadCount: number
   loadingHistorial: boolean
   ultimoEventoVale: ValeEventoLive | null
+  incomingBanner: ChatMensaje | null
+  dismissIncomingBanner: () => void
+  abrirConversacionDesdeBanner: (msg: ChatMensaje) => void
   enviarMensaje: (canal: ChatCanal, contenido: string) => Promise<void>
+  enviarMensajeAvanzado: (payload: EnviarMensajePayload) => Promise<ChatMensaje>
+  eliminarMensaje: (idMensaje: number, canal: ChatCanal, modo: 'PARA_MI' | 'PARA_TODOS') => Promise<void>
+  alternarReaccion: (idMensaje: number, emoji: string) => Promise<void>
   notificarEscribiendo: (canal: ChatCanal, escribiendo: boolean) => void
   recargarCanal: (canal: ChatCanal) => Promise<void>
   recargarContactos: () => Promise<void>
@@ -91,6 +128,22 @@ interface RealtimeContextValue {
 }
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null)
+
+function previewForContact(msg: ChatMensaje): string {
+  if (msg.eliminadoTodos) return '🚫 Mensaje eliminado'
+  switch (msg.tipoMensaje) {
+    case 'AUDIO':
+      return '🎙️ Nota de voz'
+    case 'IMAGE':
+      return `📷 Foto · ${msg.contenido}`
+    case 'FILE':
+      return `📎 ${msg.archivoNombre || msg.contenido}`
+    case 'LOCATION':
+      return `📍 ${msg.ubicacionEtiqueta || 'Ubicación GPS'}`
+    default:
+      return msg.contenido
+  }
+}
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated } = useAuth()
@@ -102,9 +155,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const [rawContactos, setRawContactos] = useState<ChatContacto[]>([])
   const [chatOpen, setChatOpenState] = useState(false)
   const [activeCanal, setActiveCanalState] = useState<ChatCanal>('general')
+  const [pendingOpenContactDni, setPendingOpenContactDni] = useState<string | null>(null)
   const [unreadPorCanal, setUnreadPorCanal] = useState<Record<string, number>>({})
   const [loadingHistorial, setLoadingHistorial] = useState(false)
   const [ultimoEventoVale, setUltimoEventoVale] = useState<ValeEventoLive | null>(null)
+  const [incomingBanner, setIncomingBanner] = useState<ChatMensaje | null>(null)
 
   const [mensajesPorCanal, setMensajesPorCanal] = useState<Record<string, ChatMensaje[]>>({
     general: [],
@@ -151,7 +206,28 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
   const setChatOpen = useCallback((open: boolean) => {
     setChatOpenState(open)
+    if (open) setIncomingBanner(null)
   }, [])
+
+  const dismissIncomingBanner = useCallback(() => {
+    setIncomingBanner(null)
+  }, [])
+
+  const clearPendingOpenContact = useCallback(() => {
+    setPendingOpenContactDni(null)
+  }, [])
+
+  const abrirConversacionDesdeBanner = useCallback(
+    (msg: ChatMensaje) => {
+      setIncomingBanner(null)
+      if (msg.canal.startsWith('dm:')) {
+        setPendingOpenContactDni(msg.remitenteDni)
+      }
+      setActiveCanal(msg.canal)
+      setChatOpenState(true)
+    },
+    [setActiveCanal],
+  )
 
   const recargarContactos = useCallback(async () => {
     if (!isAuthenticated) return
@@ -159,7 +235,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       const list = await requestJson<ChatContacto[]>('/api/chat/contactos')
       setRawContactos(Array.isArray(list) ? list : [])
     } catch {
-      // Silencioso si expiró la sesión
+      // Silencioso
     }
   }, [isAuthenticated])
 
@@ -187,7 +263,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     [isAuthenticated],
   )
 
-  // Combinar lista de contactos con estado en línea en vivo del WebSocket
   const contactos = useMemo(() => {
     const onlineSet = new Set(onlineUsers.map((u) => u.dni))
     return rawContactos
@@ -228,11 +303,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       setOnlineUsers([])
       setUnreadPorCanal({})
       setTypingByCanal({})
+      setIncomingBanner(null)
       setConnected(false)
     }
   }, [isAuthenticated, recargarCanal, recargarContactos])
 
-  // Conexión WebSocket con reconexión exponencial y keep-alive
   useEffect(() => {
     if (!isAuthenticated) {
       wsRef.current?.close()
@@ -292,12 +367,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                 return { ...prev, [canal]: [...list, msg].slice(-100) }
               })
 
-              // Actualizar vista previa del contacto si es DM 1-a-1
               if (canal.startsWith('dm:')) {
                 setRawContactos((prev) =>
                   prev.map((c) =>
                     c.canalDm === canal
-                      ? { ...c, ultimoMensaje: msg.contenido, ultimaFecha: msg.fechaEnvio }
+                      ? { ...c, ultimoMensaje: previewForContact(msg), ultimaFecha: msg.fechaEnvio }
                       : c,
                   ),
                 )
@@ -305,18 +379,35 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
               const esMio = msg.remitenteDni === userDniRef.current
               const viendoEsteCanal = chatOpenRef.current && activeCanalRef.current === canal
-              if (!esMio && !viendoEsteCanal) {
-                setUnreadPorCanal((prev) => ({
-                  ...prev,
-                  [canal]: (prev[canal] ?? 0) + 1,
-                }))
-                if (canal.startsWith('dm:') && !chatOpenRef.current) {
-                  notify(
-                    `Mensaje directo de ${msg.remitenteNombre.split(' ')[0]}`,
-                    'info',
-                    msg.contenido.slice(0, 90),
-                  )
+              if (!esMio) {
+                playMessageReceived()
+                if (!viendoEsteCanal) {
+                  setUnreadPorCanal((prev) => ({
+                    ...prev,
+                    [canal]: (prev[canal] ?? 0) + 1,
+                  }))
+                  setIncomingBanner(msg)
                 }
+              }
+              return
+            }
+
+            if (data.type === 'CHAT_MESSAGE_UPDATED' && data.mensaje) {
+              const updated = data.mensaje as ChatMensaje
+              const canal = updated.canal || 'general'
+              setMensajesPorCanal((prev) => {
+                const list = prev[canal] ?? []
+                return {
+                  ...prev,
+                  [canal]: list.map((m) => (m.idMensaje === updated.idMensaje ? updated : m)),
+                }
+              })
+              if (canal.startsWith('dm:') && updated.eliminadoTodos) {
+                setRawContactos((prev) =>
+                  prev.map((c) =>
+                    c.canalDm === canal ? { ...c, ultimoMensaje: '🚫 Mensaje eliminado' } : c,
+                  ),
+                )
               }
               return
             }
@@ -370,6 +461,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                 timestamp: data.timestamp || new Date().toISOString(),
               }
               setUltimoEventoVale(evt)
+              playLiveSync()
 
               const keysToRefresh = [
                 ['vales'],
@@ -387,7 +479,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                 void queryClient.invalidateQueries({ queryKey })
               }
 
-              notify('En vivo · Sincronizado', 'info', evt.mensaje)
+              notify('Actualización en vivo', 'info', evt.mensaje)
             }
           } catch {
             // Ignorar tramas malformadas
@@ -428,25 +520,84 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }
   }, [isAuthenticated, queryClient, notify])
 
-  const enviarMensaje = useCallback(async (canal: ChatCanal, contenido: string) => {
-    const clean = contenido.trim()
-    if (!clean) return
-
-    const ws = wsRef.current
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'CHAT_SEND', canal, contenido: clean }))
-      return
-    }
-
+  const enviarMensajeAvanzado = useCallback(async (payload: EnviarMensajePayload) => {
     const saved = await requestJson<ChatMensaje>('/api/chat/mensajes', {
       method: 'POST',
-      body: JSON.stringify({ canal, contenido: clean }),
+      body: JSON.stringify(payload),
     })
+    playMessageSent()
     setMensajesPorCanal((prev) => {
-      const list = prev[canal] ?? []
+      const list = prev[payload.canal] ?? []
       if (list.some((m) => m.idMensaje === saved.idMensaje)) return prev
-      return { ...prev, [canal]: [...list, saved].slice(-100) }
+      return { ...prev, [payload.canal]: [...list, saved].slice(-100) }
     })
+    if (payload.canal.startsWith('dm:')) {
+      setRawContactos((prev) =>
+        prev.map((c) =>
+          c.canalDm === payload.canal
+            ? { ...c, ultimoMensaje: previewForContact(saved), ultimaFecha: saved.fechaEnvio }
+            : c,
+        ),
+      )
+    }
+    return saved
+  }, [])
+
+  const enviarMensaje = useCallback(
+    async (canal: ChatCanal, contenido: string) => {
+      const clean = contenido.trim()
+      if (!clean) return
+      await enviarMensajeAvanzado({ canal, contenido: clean, tipoMensaje: 'TEXT' })
+    },
+    [enviarMensajeAvanzado],
+  )
+
+  const eliminarMensaje = useCallback(
+    async (idMensaje: number, canal: ChatCanal, modo: 'PARA_MI' | 'PARA_TODOS') => {
+      await requestJson<{ mensaje: string }>(
+        `/api/chat/mensajes/${idMensaje}?modo=${modo}`,
+        { method: 'DELETE' },
+      )
+      if (modo === 'PARA_MI') {
+        setMensajesPorCanal((prev) => ({
+          ...prev,
+          [canal]: (prev[canal] ?? []).filter((m) => m.idMensaje !== idMensaje),
+        }))
+      } else {
+        setMensajesPorCanal((prev) => ({
+          ...prev,
+          [canal]: (prev[canal] ?? []).map((m) =>
+            m.idMensaje === idMensaje
+              ? {
+                  ...m,
+                  eliminadoTodos: true,
+                  contenido: 'Este mensaje fue eliminado',
+                  tipoMensaje: 'TEXT',
+                  archivoData: null,
+                  archivoNombre: null,
+                  latitud: null,
+                  longitud: null,
+                  reacciones: '',
+                }
+              : m,
+          ),
+        }))
+      }
+    },
+    [],
+  )
+
+  const alternarReaccion = useCallback(async (idMensaje: number, emoji: string) => {
+    const updated = await requestJson<ChatMensaje>(`/api/chat/mensajes/${idMensaje}/reaccion`, {
+      method: 'PUT',
+      body: JSON.stringify({ emoji }),
+    })
+    setMensajesPorCanal((prev) => ({
+      ...prev,
+      [updated.canal]: (prev[updated.canal] ?? []).map((m) =>
+        m.idMensaje === updated.idMensaje ? updated : m,
+      ),
+    }))
   }, [])
 
   const notificarEscribiendo = useCallback((canal: ChatCanal, escribiendo: boolean) => {
@@ -466,13 +617,21 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         setChatOpen,
         activeCanal,
         setActiveCanal,
+        pendingOpenContactDni,
+        clearPendingOpenContact,
         mensajesPorCanal,
         typingByCanal,
         unreadPorCanal,
         unreadCount,
         loadingHistorial,
         ultimoEventoVale,
+        incomingBanner,
+        dismissIncomingBanner,
+        abrirConversacionDesdeBanner,
         enviarMensaje,
+        enviarMensajeAvanzado,
+        eliminarMensaje,
+        alternarReaccion,
         notificarEscribiendo,
         recargarCanal,
         recargarContactos,

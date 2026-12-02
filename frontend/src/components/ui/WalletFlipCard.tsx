@@ -132,7 +132,7 @@ export function WalletFlipCard({
           <p className="mt-1 max-w-xs text-[11px] text-slate-300">
             {codigoVale
               ? 'Escanea con el celular del operador en grifo o verifica autenticidad pública.'
-              : 'Al confirmar la emisión, este QR se activará con la huella SHA-256 del vale.'}
+              : 'Al confirmar la emisión, este código QR quedará activo para validar el vale.'}
           </p>
         </div>
       </motion.div>

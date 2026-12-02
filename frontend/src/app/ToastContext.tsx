@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
+import { playAlert, playSuccess } from '@/lib/soundEngine'
 import { cn } from '@/lib/formatters'
 
 type ToastTone = 'success' | 'error' | 'info'
@@ -29,6 +30,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: string, tone: ToastTone = 'info', detail?: string) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
       setToasts((prev) => [...prev.slice(-3), { id, message, detail, tone }])
+      if (tone === 'success') playSuccess()
+      else if (tone === 'error') playAlert()
       window.setTimeout(() => dismiss(id), 4500)
     },
     [dismiss],
@@ -40,7 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 top-4 z-50 flex flex-col gap-2.5 sm:inset-x-auto sm:right-5 sm:top-5 sm:w-full sm:max-w-sm"
+        className="pointer-events-none fixed inset-x-4 top-[72px] z-50 flex flex-col gap-2.5 sm:inset-x-auto sm:right-5 sm:top-[74px] sm:w-full sm:max-w-sm"
       >
         <AnimatePresence mode="popLayout">
           {toasts.map((toast) => {
