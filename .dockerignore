@@ -1,0 +1,13 @@
+# Ignorar artefactos locales y secretos en el contexto de build de Docker
+.git
+.gitignore
+.env
+.env.*
+target/
+frontend/node_modules/
+frontend/.vite/
+database/
+docs/
+*.bat
+*.md
+*.log
